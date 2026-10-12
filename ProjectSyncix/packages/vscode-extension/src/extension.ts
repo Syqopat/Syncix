@@ -17,7 +17,7 @@ import {
     resolveCorePaths,
     stopCore,
 } from './core/process';
-import { findProjectRoot, isSyncixWorkspace, syncFolderPath } from './core/project';
+import { coreProjectRoot, isSyncixWorkspace, syncFolderPath } from './core/project';
 
 let rpcClient: RpcManager;
 
@@ -36,7 +36,7 @@ export async function activate(context: vscode.ExtensionContext) {
         await ensureCoreRunning();
     }
 
-    rpcClient = new RpcManager(() => findProjectRoot());
+    rpcClient = new RpcManager(() => coreProjectRoot());
 
     const tracker = new StatusTracker(rpcClient, ownVersion());
     context.subscriptions.push(tracker, tracker.start());

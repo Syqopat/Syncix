@@ -85,8 +85,17 @@ export function syncFolderName(): string {
     return 'src';
 }
 
+/**
+ * Folder the core runs for: the one holding syncix.toml, where it writes .syncix/token
+ * and .syncix/port. findProjectRoot alone only finds this repository's own checkout, so
+ * in a game folder the editor read no token and the core refused its socket.
+ */
+export function coreProjectRoot(): string | undefined {
+    return findSyncWorkspaceRoot() ?? findProjectRoot();
+}
+
 /** Absolute path of the sync folder, when there is a project. */
 export function syncFolderPath(): string | undefined {
-    const root = findSyncWorkspaceRoot() ?? findProjectRoot();
+    const root = coreProjectRoot();
     return root ? path.join(root, syncFolderName()) : undefined;
 }

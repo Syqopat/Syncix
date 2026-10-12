@@ -4,6 +4,15 @@ All notable changes to Syncix are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **The editor flickered between "Core is down" and "In sync" in a game folder.** It
+  looked for the core's token in the Syncix source checkout instead of the folder that
+  holds `syncix.toml`, so outside this repository the core refused its socket on every
+  retry. The editor now reads the token, and checks the core, from the project folder.
+
 ## [0.1.6] - 2026-09-27
 
 ### Added

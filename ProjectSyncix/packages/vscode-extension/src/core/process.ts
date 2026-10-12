@@ -8,7 +8,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { spawn } from 'child_process';
 import * as env from './env';
-import { findProjectRoot, findSyncWorkspaceRoot } from './project';
+import { coreProjectRoot, findProjectRoot, findSyncWorkspaceRoot } from './project';
 
 /** Core process started by the extension (for stopping and restarting). */
 let coreProcessPid: number | undefined;
@@ -45,7 +45,7 @@ export function ownVersion(): string {
  * the core may skip a taken port and move to the next one.
  */
 export async function checkCoreHealth(): Promise<boolean> {
-    const health = await env.refreshBaseUrl(findProjectRoot());
+    const health = await env.refreshBaseUrl(coreProjectRoot());
     if (!health) return false;
     warnVersionMismatch(health);
     return true;

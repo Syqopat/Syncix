@@ -2,7 +2,7 @@ import * as http from 'http';
 import * as vscode from 'vscode';
 import { spawn } from 'child_process';
 import * as env from '../core/env';
-import { findProjectRoot } from '../core/project';
+import { coreProjectRoot } from '../core/project';
 import { resolveCorePaths } from '../core/process';
 
 /**
@@ -93,7 +93,7 @@ async function pickImportParent(): Promise<string | undefined> {
 
 /** The tree from the core. The project token is required; without it the call is refused. */
 function readTree(): Promise<any[]> {
-    const token = env.readTokenFile(findProjectRoot());
+    const token = env.readTokenFile(coreProjectRoot());
     const options: http.RequestOptions = token ? { headers: { 'X-Syncix-Token': token } } : {};
     return new Promise((resolve, reject) => {
         const req = http.get(env.getBaseUrl() + '/tree', options, (res) => {
