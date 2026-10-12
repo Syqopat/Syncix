@@ -22,7 +22,7 @@ pub(crate) fn print_help() {
     syncix sourcemap [-o file]    generate sourcemap.json for luau-lsp
     syncix build [-o file] [target]
                                   export the tree as Roblox XML (.rbxmx)
-    syncix import <file> [parent] import a .rbxmx/.rbxlx file into the tree
+    syncix import <path> [parent] import a Syncix folder, .json, .rbxmx or .rbxlx
     syncix upload                 show what would be published (does nothing)
     syncix upload --confirm       actually publish to Roblox
 

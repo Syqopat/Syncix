@@ -8,18 +8,39 @@ sides in the same state.
 
 ---
 
+## Why Syncix
+
+- **The whole game, not only scripts.** Parts, models, GUIs, lighting, values and
+  attributes are written to disk as readable files next to your scripts, so Git sees
+  every change to the world, not just to the code.
+- **Both directions, live.** Move a part in Studio and its file changes. Edit, rename
+  or create a file in the editor and Studio follows — renaming
+  `Door.part.json` to `Gate.part.json` renames the part.
+- **Objects keep their identity.** Every instance carries a permanent id, so renames,
+  moves and duplicates never get confused with each other. A damaged id in a file name
+  or inside a file is repaired in place.
+- **Team Create aware.** Several people can run Syncix on the same place; identity
+  conflicts between their copies converge on their own.
+- **A command line for the tree.** `syncix new`, `set`, `mv`, `find`, `props`,
+  `import` — script your world from a terminal or let an AI agent do it.
+- **Fits the tools you have.** `sourcemap.json` for luau-lsp, `.rbxmx` export, and
+  folders written in Syncix's layout can be imported straight back into any place.
+
 ## Install
 
-1. Download `syncix.vsix` from the
-   [latest release](https://github.com/Syqopat/Syncix/releases/latest).
-2. In VS Code open the Extensions panel, use the `...` menu and pick
-   **Install from VSIX...**, then select the downloaded file.
-3. Open your project folder in VS Code.
+Search for **Syncix Studio Sync** in the Extensions panel of VS Code, or install it from
+the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=syqopatz.syncix).
+Cursor, Antigravity, VSCodium and other editors that use Open VSX can install it from
+[Open VSX](https://open-vsx.org/extension/syqopatz/syncix). Each
+[release](https://github.com/Syqopat/Syncix/releases/latest) also carries the `.vsix`
+for an offline install (**Install from VSIX...** in the Extensions panel).
 
-That is all. The Studio plugin and the core engine ship inside the package — nothing
-else to download. On first launch the extension installs the Studio plugin and makes
-the `syncix` command available in the editor's terminals. It never edits your
-system PATH.
+The Studio plugin and the core engine ship inside the package — nothing else to
+download. On first launch the extension installs the Studio plugin and makes the
+`syncix` command available in the editor's terminals. It never edits your system PATH.
+
+In Studio, turn on **Game Settings > Security > Allow HTTP Requests** for the place;
+the plugin talks to the core over `localhost`.
 
 ## Use
 
@@ -42,6 +63,7 @@ syncix selftest               run an end-to-end scenario against real Studio
 syncix sourcemap [-o file]    generate sourcemap.json for luau-lsp
 syncix build [-o file] [target]
                               export the tree as Roblox XML (.rbxmx)
+syncix import <path> [parent] import a Syncix folder, .json, .rbxmx or .rbxlx
 syncix upload                 show what would be published (does nothing)
 syncix upload --confirm       actually publish to Roblox
 
