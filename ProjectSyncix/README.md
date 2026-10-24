@@ -42,6 +42,21 @@ download. On first launch the extension installs the Studio plugin and makes the
 In Studio, turn on **Game Settings > Security > Allow HTTP Requests** for the place;
 the plugin talks to the core over `localhost`.
 
+### Linux
+
+Syncix runs on Linux (x64) with Roblox Studio under Wine through
+[Vinegar](https://vinegarhq.org). Install Studio with Vinegar, open it once, then
+install the extension as above: it puts the Studio plugin into Vinegar's prefix by
+itself. Nothing else differs.
+
+If the log says the system file watcher could not start, your desktop has used up
+the inotify limit; Syncix falls back to checking the folder every second. To get
+instant updates back, raise the limit:
+
+```bash
+echo -e "fs.inotify.max_user_instances=1024\nfs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/90-inotify.conf && sudo sysctl --system
+```
+
 ## Use
 
 Open the project folder in VS Code and open Roblox Studio. The connection is made

@@ -30,8 +30,8 @@ export function ensurePluginInstalled(context: vscode.ExtensionContext) {
         const src = path.join(context.extensionPath, 'resources', 'SyncixPlugin.rbxm');
         if (!fs.existsSync(src)) return;
 
-        // The plugin folder depends on the platform (Windows: LOCALAPPDATA, macOS: Documents).
-        // There is no official Studio on Linux, so undefined is returned and installation is skipped.
+        // The plugin folder depends on the platform (Windows: LOCALAPPDATA, macOS: Documents,
+        // Linux: Vinegar's Wine prefix). Without a Studio found, installation is skipped.
         const pluginsDir = env.robloxPluginsDir();
         if (!pluginsDir) return;
         if (!fs.existsSync(pluginsDir)) {

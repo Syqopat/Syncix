@@ -8,7 +8,7 @@ use crate::layout::*;
 #[test]
 fn dot_slash_prefix_does_not_break_matching() {
 assert!(suffix_matches(
-    Path::new(r"C:\project\src_workspace\SSS\Code.server.lua"),
+    Path::new("/project/src_workspace/SSS/Code.server.lua"),
     Path::new("./src_workspace/SSS/Code.server.lua"),
 ));
 }
@@ -16,7 +16,7 @@ assert!(suffix_matches(
 #[test]
 fn different_file_does_not_match() {
 assert!(!suffix_matches(
-    Path::new(r"C:\project\src_workspace\SSS\Other.server.lua"),
+    Path::new("/project/src_workspace/SSS/Other.server.lua"),
     Path::new("./src_workspace/SSS/Code.server.lua"),
 ));
 }
@@ -25,7 +25,7 @@ assert!(!suffix_matches(
 #[test]
 fn same_name_other_folder_does_not_match() {
 assert!(!suffix_matches(
-    Path::new(r"C:\project\src_workspace\Other\Code.server.lua"),
+    Path::new("/project/src_workspace/Other/Code.server.lua"),
     Path::new("./src_workspace/SSS/Code.server.lua"),
 ));
 }

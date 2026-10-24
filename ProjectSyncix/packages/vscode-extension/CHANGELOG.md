@@ -6,8 +6,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Linux (x64).** The editor package carries a Linux core next to the Windows one and
+  starts the right one. With Roblox Studio running under Wine through Vinegar, the
+  extension installs the Studio plugin into Vinegar's prefix (Flatpak or native). The
+  core is built and tested on Linux in CI and attached to each release.
+
 ### Fixed
 
+- **Disk edits stopped reaching Studio when the system file watcher could not start.**
+  On Linux the inotify instance limit is often used up by other programs; the watcher
+  then panicked without a word in the log. The core now falls back to checking the sync
+  folder every second and says so, with the setting that brings instant updates back.
+- **`syncix up` on Linux started a core that died with its terminal.** It now runs in its
+  own process group.
 - **The editor flickered between "Core is down" and "In sync" in a game folder.** It
   looked for the core's token in the Syncix source checkout instead of the folder that
   holds `syncix.toml`, so outside this repository the core refused its socket on every

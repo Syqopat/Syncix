@@ -171,7 +171,30 @@ export function robloxPluginsDir(): string | undefined {
         // On macOS Studio plugins live under the user's Documents folder.
         return home ? path.join(home, 'Documents', 'Roblox', 'Plugins') : undefined;
     }
-    // There is no official Roblox Studio on Linux; plugin installation is skipped.
+    return vinegarPluginsDir();
+}
+
+/**
+ * Studio on Linux runs under Wine through Vinegar, which keeps its own Windows prefix:
+ * the Flatpak one under ~/.var/app, the native one under the XDG data folder. Studio there
+ * reads plugins from drive_c/users/<user>/AppData/Local/Roblox/Plugins, as on Windows.
+ */
+function vinegarPluginsDir(): string | undefined {
+    const home = process.env.HOME;
+    if (!home) return undefined;
+    const dataHome = process.env.XDG_DATA_HOME || path.join(home, '.local', 'share');
+    const prefixes = [
+        path.join(home, '.var', 'app', 'org.vinegarhq.Vinegar', 'data', 'vinegar', 'prefixes', 'studio'),
+        path.join(dataHome, 'vinegar', 'prefixes', 'studio'),
+    ];
+    for (const prefix of prefixes) {
+        const users = path.join(prefix, 'drive_c', 'users');
+        if (!fs.existsSync(users)) continue;
+        const names = [process.env.USER ?? '', ...fs.readdirSync(users)].filter(
+            (n) => n && n !== 'Public' && fs.existsSync(path.join(users, n, 'AppData'))
+        );
+        if (names.length > 0) return path.join(users, names[0], 'AppData', 'Local', 'Roblox', 'Plugins');
+    }
     return undefined;
 }
 

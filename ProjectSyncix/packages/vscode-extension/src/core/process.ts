@@ -112,17 +112,18 @@ export async function ensureCoreRunning(): Promise<void> {
 
     const paths = resolveCorePaths();
     if (!paths) {
-        // Only the Windows binary is packaged in this release.
+        // Windows and Linux (x64) binaries are packaged.
         //
         // Exiting silently was the worst: on macOS the extension installed, the tree
         // never opened, and the reason was written nowhere. Saying what is missing
         // does not make it work, but it can be diagnosed.
         if (!platformWarningShown) {
             platformWarningShown = true;
-            const messageText = env.isWindows()
+            const supported = ['win32-x64', 'linux-x64'].includes(`${process.platform}-${process.arch}`);
+            const messageText = supported
                 ? 'Syncix could not find the core binary. Reinstall the extension, or set syncix.coreExePath.'
-                : `Syncix ships a Windows core binary only, so it cannot start on ${process.platform}. ` +
-                  'Build the core from source and point syncix.coreExePath at it.';
+                : `Syncix ships core binaries for Windows and Linux (x64) only, so it cannot start on ` +
+                  `${process.platform}-${process.arch}. Build the core from source and point syncix.coreExePath at it.`;
             vscode.window.showWarningMessage(messageText);
         }
         return;

@@ -34,11 +34,13 @@ jobs:
       - run: python tools/check-versions.py
 
   core:
-    name: Core engine (Rust)
-    # Windows: the product ships for Windows only, and the path-matching tests use
-    # C:\-style absolute paths. On Ubuntu a backslash is not a separator, so those
-    # tests failed for no meaningful reason (CI's very first run).
-    runs-on: windows-latest
+    name: Core engine (Rust, ${{ matrix.os }})
+    # The core ships for Windows and Linux, so it is built and tested on both.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

@@ -20,7 +20,7 @@ service_name.children.push(script_id);
 dm.upsert_instance(service_name).unwrap();
 dm.upsert_instance(script_node).unwrap();
 
-let absolute = Path::new(r"C:\project\src_workspace\ServerScriptService\DiskDeleteTest.server.lua");
+let absolute = Path::new("/project/src_workspace/ServerScriptService/DiskDeleteTest.server.lua");
 assert_eq!(
     uuid_for_path(&dm, "src_workspace", absolute),
     Some(script_id)
@@ -35,6 +35,6 @@ let mut script_node = InstanceNode::new("Script", "Code");
 script_node.parent = None;
 dm.upsert_instance(script_node).unwrap();
 
-let meta = Path::new(r"C:\project\src_workspace\Code.meta.json");
+let meta = Path::new("/project/src_workspace/Code.meta.json");
 assert_eq!(uuid_for_path(&dm, "src_workspace", meta), None);
 }

@@ -4,6 +4,7 @@ mod meta;
 mod names;
 mod editor_notify;
 mod raw_files;
+mod watcher;
 
 pub(crate) use deletes::*;
 pub(crate) use instances::*;
@@ -14,7 +15,7 @@ pub(crate) use raw_files::*;
 
 use crate::model::InstanceNode;
 use crate::transport::{EventType, Payload, StudioOutbox};
-use notify::{Event, EventKind, RecursiveMode, Watcher};
+use notify::{Event, EventKind};
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
@@ -55,12 +56,9 @@ pub async fn start_watcher(
         return;
     }
     let (tx, rx) = std::sync::mpsc::channel();
-    let mut watcher = notify::recommended_watcher(tx).unwrap();
-
-    watcher
-        .watch(Path::new(path), RecursiveMode::Recursive)
-        .unwrap();
-    info!("File system watcher started: {}", path);
+    let Some(watcher) = watcher::open_watcher(tx, Path::new(path)) else {
+        return;
+    };
 
     let serializer = PartSerializer;
     let sync_dir_owner = path.to_string();

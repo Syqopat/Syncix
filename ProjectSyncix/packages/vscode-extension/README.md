@@ -7,7 +7,7 @@ editor and it appears in Studio. Your game stops being locked inside a binary
 place file: it becomes ordinary files you can put in Git, diff, review and
 restore.
 
-> **Windows only in this release.** See [Platform support](#platform-support).
+> **Windows and Linux (x64).** See [Platform support](#platform-support).
 
 ## What gets synced
 
@@ -104,13 +104,15 @@ never runs on its own.
 
 ## Platform support
 
-This release ships a Windows engine binary only. The code is written to be
-portable, but it has not been run on macOS or Linux, and shipping an untested
-binary would be a claim rather than a fact. Roblox Studio does not exist on
-Linux at all.
+The extension ships the engine for **Windows (x64)** and **Linux (x64)** and starts
+the one for your machine.
 
-On a non-Windows machine the extension says so rather than failing silently.
-You can build the engine from source and point `syncix.coreExePath` at it.
+On Linux, Roblox Studio runs under Wine through [Vinegar](https://vinegarhq.org).
+Syncix finds Vinegar's prefix (Flatpak or native) and installs the Studio plugin
+into it; Studio reaches the engine on `localhost` as it does on Windows.
+
+On any other platform the extension says so rather than failing silently. You can
+build the engine from source and point `syncix.coreExePath` at it.
 
 ## Source
 

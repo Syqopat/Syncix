@@ -1,12 +1,13 @@
 name: Release
 
 # Runs on a version tag (v0.1.7), or by hand. It builds what the release page offers -
-# the editor package, the Studio plugin, the Windows core - and writes the notes from
-# the commit messages, so the page cannot disagree with the repository.
+# the editor package, the Studio plugin, the Windows and Linux cores - and writes the
+# notes from the changelog, so the page cannot disagree with the repository.
 #
-# The release ships a Windows binary only: the code is written to be portable, but it
-# has never been run on macOS or Linux, and shipping an untested binary would be a claim
-# rather than a fact. Roblox Studio does not exist on Linux at all.
+# One editor package carries both cores; the extension starts the one for its platform.
+# On Linux, Studio runs under Wine through Vinegar and reaches the core on localhost.
+# The Linux core is built on the oldest supported Ubuntu runner so its glibc requirement
+# stays low enough for other distributions.
 #
 # Same reason as ci.yml for the paths: the source tree lives under ProjectSyncix/, while
 # workflow files have to be at the repository root.
@@ -24,8 +25,26 @@ defaults:
     working-directory: ProjectSyncix
 
 jobs:
+  linux-core:
+    name: Build the Linux core
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ProjectSyncix/packages/core-engine
+      - name: Build the core
+        working-directory: ProjectSyncix/packages/core-engine
+        run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: syncix-core-linux-x64
+          path: ProjectSyncix/packages/core-engine/target/release/syncix-core
+
   release:
     name: Build and publish the assets
+    needs: linux-core
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -66,11 +85,17 @@ jobs:
         shell: bash
         run: echo "number=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: syncix-core-linux-x64
+          path: ProjectSyncix/packages/vscode-extension/resources/bin/linux-x64
+
       - name: Package the extension
         shell: bash
         run: |
           mkdir -p packages/vscode-extension/resources/bin/win32-x64
           cp packages/core-engine/target/release/syncix-core.exe packages/vscode-extension/resources/bin/win32-x64/
+          cp packages/vscode-extension/resources/bin/linux-x64/syncix-core syncix-core-linux-x64
           cd packages/vscode-extension
           npm ci
           npm run compile
@@ -93,3 +118,4 @@ jobs:
             ProjectSyncix/syncix-${{ steps.version.outputs.number }}.vsix
             ProjectSyncix/packages/vscode-extension/resources/SyncixPlugin.rbxm
             ProjectSyncix/packages/core-engine/target/release/syncix-core.exe
+            ProjectSyncix/syncix-core-linux-x64

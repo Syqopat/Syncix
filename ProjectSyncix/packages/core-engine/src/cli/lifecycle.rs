@@ -76,6 +76,10 @@ pub(crate) fn launch(port: Option<u16>) -> i32 {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .stdin(std::process::Stdio::null());
+    // On Linux and macOS a Ctrl+C or a closed terminal reaches the whole foreground
+    // process group; the core gets its own group so it outlives the shell that started it.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command_name, 0);
 
     match command_name.spawn() {
         Ok(_) => {
