@@ -19,6 +19,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   On Linux the inotify instance limit is often used up by other programs; the watcher
   then panicked without a word in the log. The core now falls back to checking the sync
   folder every second and says so, with the setting that brings instant updates back.
+- **A save on Linux was read before it finished.** Linux reports the truncate before
+  the new content, so the core read an empty or half-written file: a data file was
+  taken for broken JSON and a script could reach Studio empty for a moment. Changes to
+  a file are now handled once it has been quiet for `debounce_ms`.
+- **`syncix init` wrote the old settings layout**, so the first start migrated the new
+  file and left a `syncix.toml.bak` behind.
 - **`syncix up` on Linux started a core that died with its terminal.** It now runs in its
   own process group.
 - **The editor flickered between "Core is down" and "In sync" in a game folder.** It

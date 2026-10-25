@@ -62,6 +62,7 @@ pub async fn start_watcher(
 
     let serializer = PartSerializer;
     let sync_dir_owner = path.to_string();
+    let mut settling = watcher::Settling::new(std::time::Duration::from_millis(settings_data.debounce_ms));
 
     tokio::task::spawn_blocking(move || {
         let _watcher = watcher;
@@ -76,23 +77,29 @@ pub async fn start_watcher(
             std::collections::HashMap::new();
 
         loop {
-            match rx.recv_timeout(std::time::Duration::from_millis(200)) {
-                Ok(Ok(event)) => {
-                    handle_event(
-                        event,
-                        &tx_to_studio,
-                        &serializer,
-                        &data_model,
-                        &tx_to_vscode,
-                        &disk_notify,
-                        &sync_dir_owner,
-                        &ignore,
-                        &mut pending_deletes,
-                    );
-                }
+            let mut arrived = Vec::new();
+            match rx.recv_timeout(std::time::Duration::from_millis(50)) {
+                Ok(Ok(event)) => match event.kind {
+                    EventKind::Any | EventKind::Modify(_) | EventKind::Create(_) => settling.hold(event),
+                    _ => arrived.push(event),
+                },
                 Ok(Err(e)) => error!("Watch error: {:?}", e),
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
                 Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+            }
+            arrived.extend(settling.ripe());
+            for event in arrived {
+                handle_event(
+                    event,
+                    &tx_to_studio,
+                    &serializer,
+                    &data_model,
+                    &tx_to_vscode,
+                    &disk_notify,
+                    &sync_dir_owner,
+                    &ignore,
+                    &mut pending_deletes,
+                );
             }
             apply_ripe_deletes(
                 &mut pending_deletes,
