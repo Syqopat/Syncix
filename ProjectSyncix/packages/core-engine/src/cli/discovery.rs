@@ -23,6 +23,14 @@ pub(crate) fn from_port_file() -> Option<u16> {
 
 /// Finds the running core's port: the port file first, then a range scan.
 pub(crate) fn core_port() -> Option<u16> {
+    // A program driving the CLI for one particular project (Meshbase's "Send to Studio")
+    // names that project's core; then no other core is ever used in its place.
+    if let Some(p) = std::env::var("SYNCIX_PORT").ok().and_then(|v| v.trim().parse::<u16>().ok()) {
+        return http_request(p, "GET", "/health", None)
+            .map(|c| c.status_info == 200)
+            .unwrap_or(false)
+            .then_some(p);
+    }
     if let Some(p) = from_port_file() {
         if http_request(p, "GET", "/health", None).map(|c| c.status_info == 200).unwrap_or(false) {
             return Some(p);

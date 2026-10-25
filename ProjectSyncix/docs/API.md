@@ -98,6 +98,7 @@ curl -s -X POST -H "X-Syncix-Token: $TOKEN" -H "Content-Type: application/json" 
 
 | Variable | Used by | What it does |
 |---|---|---|
+| `SYNCIX_PORT` | every CLI command that talks to a core | The port of the core to use. Without it the CLI takes the project folder's core, or the first one it finds. A program driving the CLI for one project sets it so the command can never reach another project. |
 | `SYNCIX_API_KEY` | `syncix upload` | Roblox Open Cloud key. Read from the environment only — a key in `syncix.toml` is refused, because that file goes into version control. |
 | `RUST_LOG` | the core | log filter, e.g. `RUST_LOG=debug` or `RUST_LOG=syncix_core=trace`. Default `info,syncix_core=debug`. |
 

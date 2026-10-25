@@ -9,9 +9,14 @@ use support::{strip_colour, TestCore};
 use std::process::Command;
 
 fn run(args: &[&str], cwd: &std::path::Path) -> (i32, String) {
+    run_with(args, cwd, &[])
+}
+
+fn run_with(args: &[&str], cwd: &std::path::Path, vars: &[(&str, String)]) -> (i32, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_syncix-core"))
         .args(args)
         .current_dir(cwd)
+        .envs(vars.iter().map(|(k, v)| (*k, v.as_str())))
         .output()
         .expect("the CLI should run");
     let mut text = String::from_utf8_lossy(&out.stdout).to_string();
@@ -63,8 +68,10 @@ fn the_schema_is_printed_as_json_without_a_project() {
 
 #[test]
 fn a_command_that_needs_the_core_says_so_when_it_is_not_running() {
+    // Pinned to a port nothing listens on, so a core the developer has running elsewhere
+    // cannot answer in its place.
     let dir = empty_dir("no-core");
-    let (code, output) = run(&["tree"], &dir);
+    let (code, output) = run_with(&["tree"], &dir, &[("SYNCIX_PORT", "1".to_string())]);
     assert_eq!(code, 1, "{}", output);
     assert!(
         output.to_lowercase().contains("core"),
@@ -105,4 +112,15 @@ fn an_old_config_is_migrated_with_a_backup() {
         dir.join("syncix.toml.bak").exists(),
         "the file as it was has to be kept"
     );
+}
+
+/// Meshbase runs `syncix import` for the project the user picked. Outside that project's
+/// folder the CLI took the first core it found, which could be another game's.
+#[test]
+fn syncix_port_picks_the_core_from_any_folder() {
+    let core = TestCore::start("cli-pinned", "");
+    let dir = empty_dir("pinned");
+    let (code, output) = run_with(&["status"], &dir, &[("SYNCIX_PORT", core.port.to_string())]);
+    assert_eq!(code, 0, "{}", output);
+    assert!(output.contains(&format!("syncix-it-cli-pinned-{}", std::process::id())), "{}", output);
 }
