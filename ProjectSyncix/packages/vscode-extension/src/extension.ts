@@ -9,6 +9,7 @@ import { SyncixPanel } from './ui/SyncixPanel';
 import { createStatusBar, watchSaves } from './ui/statusBar';
 import { createProject } from './commands/createProject';
 import { importIntoStudio } from './commands/importIntoStudio';
+import { sendToMeshbase } from './commands/sendToMeshbase';
 import { ensureCliInstalled, ensurePluginInstalled } from './core/install';
 import {
     ensureCoreRunning,
@@ -121,6 +122,7 @@ export async function activate(context: vscode.ExtensionContext) {
         vscode.commands.registerCommand('syncix.importIntoStudio', (uri?: vscode.Uri) =>
             importIntoStudio(uri)
         ),
+        vscode.commands.registerCommand('syncix.sendToMeshbase', (uri?: vscode.Uri) => sendToMeshbase(uri)),
         vscode.commands.registerCommand('syncix.installCliGlobal', () => offerCliOnPath(context)),
         vscode.commands.registerCommand('syncix.selfTest', () => runSelfTest()),
         { dispose: () => rpcClient.dispose() }

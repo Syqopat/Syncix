@@ -12,6 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   starts the right one. With Roblox Studio running under Wine through Vinegar, the
   extension installs the Studio plugin into Vinegar's prefix (Flatpak or native). The
   core is built and tested on Linux in CI and attached to each release.
+- **Send to Meshbase.** Right-click a folder, a data file or a script in the sync folder
+  and choose *Syncix: Send to Meshbase*: the object is exported as a Roblox model and
+  uploaded to a library open in the Meshbase app, which keeps the sign-in.
 - **`SYNCIX_PORT` picks the core a CLI command talks to.** A program that drives the CLI
   for one project (Meshbase's *Send to Studio*) sets it; outside a project folder the CLI
   otherwise took the first core it found, which could belong to another game.

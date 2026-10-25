@@ -100,10 +100,20 @@
         "title": "Import into Studio",
         "category": "Syncix",
         "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "syncix.sendToMeshbase",
+        "title": "Send to Meshbase",
+        "category": "Syncix",
+        "icon": "$(library)"
       }
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "syncix.sendToMeshbase",
+          "when": "false"
+        },
         {
           "command": "syncix.renameInstance",
           "when": "false"
@@ -155,6 +165,11 @@
           "command": "syncix.importIntoStudio",
           "when": "explorerResourceIsFolder || resourceExtname == .json || resourceExtname == .rbxmx || resourceExtname == .rbxm",
           "group": "syncix@1"
+        },
+        {
+          "command": "syncix.sendToMeshbase",
+          "when": "syncix.hasProject && (explorerResourceIsFolder || resourceExtname == .json || resourceExtname == .lua || resourceExtname == .luau)",
+          "group": "syncix@2"
         }
       ]
     },
