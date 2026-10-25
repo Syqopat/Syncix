@@ -12,7 +12,7 @@
 ]]
 
 return {
-	VERSION = "0.1.7",
+	VERSION = "0.1.8",
 	PROTOCOL = 1,
 	PORT_START = 8080,
 	PORT_RANGE = 10,
