@@ -44,7 +44,7 @@ the plugin talks to the core over `localhost`.
 
 ### Meshbase
 
-With the [Meshbase](https://github.com/Syqopat/Meshbase) app open and signed in to a
+With the Meshbase app open and signed in to a
 library, right-click a folder or a file in the sync folder and choose
 **Syncix: Send to Meshbase** to upload that object to the library. Meshbase's own
 *Send to Studio* puts library items into a running Syncix project.
