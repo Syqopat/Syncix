@@ -11,7 +11,7 @@ pub(crate) fn init_project() -> i32 {
         println!("{}syncix.toml already exists: {}{}", YELLOW, cfg.display(), RESET);
     } else {
         let file_content = format!(
-            "# Syncix project settings\nsync_dir = \"src\"\nport = {}\n",
+            "# Syncix project settings\n[files]\nsync_dir = \"src\"\n\n[server]\nport = {}\n",
             DEFAULT_PORT
         );
         if let Err(e) = std::fs::write(&cfg, file_content) {
