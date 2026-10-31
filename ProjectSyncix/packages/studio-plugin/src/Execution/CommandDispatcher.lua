@@ -5,6 +5,7 @@
 
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 local SyncConfig = require(script.Parent.Parent.Core.SyncConfig)
+local PluginBridge = require(script.Parent.PluginBridge)
 
 local CommandDispatcher = {}
 CommandDispatcher.__index = CommandDispatcher
@@ -132,7 +133,30 @@ function CommandDispatcher:Dispatch(payload: any)
     end
 end
 
+--- Answers a PLUGIN_CALL on its own thread, so a slow plugin cannot hold up the sync.
+--- No lock and no undo recording: the called plugin records its own undo, and what it
+--- changes has to reach the disk through the observer like any other edit.
+function CommandDispatcher:_AnswerPluginCall(data: any)
+    -- A paused sync sends nothing, so the caller gets the core's timeout.
+    if self.connectionManager:IsPaused() then
+        return
+    end
+    task.spawn(function()
+        local answer
+        if not SyncConfig.ApplyToStudio() then
+            answer = PluginBridge.Refuse(data, "This project's sync mode does not let the core change Studio.")
+        else
+            answer = PluginBridge.Handle(data)
+        end
+        self.connectionManager:Send({ version = "v1", event_type = "PLUGIN_RESULT", data = answer })
+    end)
+end
+
 function CommandDispatcher:_Apply(payload: any)
+    if payload.event_type == "PLUGIN_CALL" then
+        self:_AnswerPluginCall(payload.data)
+        return true
+    end
 
     -- When sync is paused, incoming changes are NOT APPLIED.
     -- Stopping only the sending would not be enough: patches from the editor would keep

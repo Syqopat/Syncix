@@ -128,14 +128,51 @@ end
 
 --- Puts `child` under `parent` the way Studio would.
 function Fake.adopt(parent: any, child: any)
-	child.Parent = parent
+	rawset(child, "Parent", parent)
 	table.insert(parent.children, child)
 end
+
+--- `object.Parent = x` on a fresh object files it under x, as in Studio.
+function Fake.__newindex(object: any, key: string, value: any)
+	if key == "Parent" then
+		Fake.adopt(value, object)
+	else
+		rawset(object, key, value)
+	end
+end
+
+function Fake:FindFirstChild(name: string): any
+	for _, child in ipairs(self.children) do
+		if child.Name == name then
+			return child
+		end
+	end
+	return nil
+end
+
+function Fake:GetService(name: string): any
+	local service = self:FindFirstChild(name)
+	if not service then
+		service = Fake.new(name, name)
+		Fake.adopt(self, service)
+	end
+	return service
+end
+
+Instance = {
+	new = function(className: string): any
+		return Fake.new(className, className)
+	end,
+}
 
 FakeInstance = Fake
 
 -- `game`, and the one service the tests need under it.
 game = Fake.new("DataModel", "game")
+game:GetService("HttpService").JSONEncode = function(_, value: any): string
+	return value.response or ""
+end
+FAKE.Protocol = { MAX_POST_BYTES = 100 }
 
 function fakeService(name: string, uuid: string?): any
 	local service = Fake.new(name, name)
