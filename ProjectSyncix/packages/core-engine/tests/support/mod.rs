@@ -130,6 +130,7 @@ impl TestCore {
     /// Runs the CLI against this project, as a user would.
     pub fn cli(&self, args: &[&str]) -> (i32, String) {
         let out = Command::new(env!("CARGO_BIN_EXE_syncix-core"))
+            .env_remove("SYNCIX_PORT")
             .args(args)
             .current_dir(&self.root)
             .output()
