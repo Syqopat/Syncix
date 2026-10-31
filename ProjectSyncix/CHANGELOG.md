@@ -4,6 +4,16 @@ All notable changes to Syncix are recorded here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **A bridge to other Studio plugins.** `syncix plugin list` shows the plugins that can
+  be called and `syncix plugin call <id> '<json>'` calls one and prints its result as
+  JSON, for scripts and AI agents. Any plugin can join by keeping a BindableFunction in
+  the bridge folder; [docs/API.md](docs/API.md) has the contract. `POST /plugin/call`
+  and `GET /plugin/list` are the same thing over HTTP.
+
 ## [0.1.8] - 2026-10-25
 
 ### Added

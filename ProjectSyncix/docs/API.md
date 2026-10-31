@@ -66,11 +66,73 @@ Every failure answers with the same body, so a client never has to parse prose:
 | `GET /model/verify` | orphaned references and the class distribution. |
 | `GET /model/sourcemap` | `sourcemap.json`, as luau-lsp reads it. |
 | `GET /model/export?target=` | the tree, or one subtree, as Roblox XML. |
+| `POST /plugin/call` | call another Studio plugin and wait for its result. |
+| `GET /plugin/list?timeout_seconds=` | the plugins that can be called. |
 | `POST /core/stop` | end the process. |
 
 Paths say what they act on. The older names (`/object`, `/build`, `/shutdown`) did not
 say which part of the system they belonged to, and `/shutdown` took a request from
 anyone at all.
+
+## Plugin bridge
+
+Scripts and AI agents can call other Studio plugins through Syncix:
+
+```bash
+syncix plugin list
+syncix plugin call my-plugin '{"action":"resize","size":512}' --timeout 60
+```
+
+`call` prints the plugin's result as JSON on stdout. If Studio is not connected, the
+plugin does not exist or fails, or the time runs out (30 s by default), the exit code is
+not 0 and the reason goes to stderr.
+
+Over HTTP, `POST /plugin/call` takes
+`{"plugin": "my-plugin", "input": <any JSON>, "timeout_seconds": 60}` and answers
+`{"result": ...}`.
+
+| Status | Meaning |
+|---|---|
+| `404` | no such plugin in the bridge |
+| `502` | the plugin returned an error or broke the contract |
+| `503` | Studio is not connected |
+| `504` | no answer in time |
+
+### Making a plugin callable
+
+1. Find `SyncixPluginBridge`, a Folder under `game:GetService("StudioService")`, or create
+   it. Plugins open in any order, so both sides do this.
+2. Put a `BindableFunction` in it, named with your plugin's id.
+3. It receives the input as JSON text and returns JSON text:
+   `{"ok":true,"result":...}` or `{"ok":false,"error":"..."}`.
+
+```lua
+local HttpService = game:GetService("HttpService")
+local StudioService = game:GetService("StudioService")
+
+local folder = StudioService:FindFirstChild("SyncixPluginBridge")
+if not folder then
+	folder = Instance.new("Folder")
+	folder.Name = "SyncixPluginBridge"
+	folder.Parent = StudioService
+end
+
+local bindable = Instance.new("BindableFunction")
+bindable.Name = "my-plugin"
+bindable.OnInvoke = function(text)
+	local input = HttpService:JSONDecode(text)
+	return HttpService:JSONEncode({ ok = true, result = { received = input } })
+end
+bindable.Parent = folder
+```
+
+Syncix opens no undo recording around a call: record your own with
+`ChangeHistoryService`. What your plugin changes in the place reaches the disk like any
+other edit. An answer has to fit in a Studio request (about 900 KB). A call that timed out
+may still finish in Studio; its answer is dropped. While sync is paused, calls time out.
+
+`StudioService` as a home for the folder is not an official Roblox API; it was tested on
+Studio 0.745.
 
 ## Targets
 

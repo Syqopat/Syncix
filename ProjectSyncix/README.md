@@ -42,6 +42,13 @@ download. On first launch the extension installs the Studio plugin and makes the
 In Studio, turn on **Game Settings > Security > Allow HTTP Requests** for the place;
 the plugin talks to the core over `localhost`.
 
+### Other Studio plugins
+
+`syncix plugin list` shows the Studio plugins that can be called, and
+`syncix plugin call <id> '<json>'` calls one and prints its result as JSON, so scripts and
+AI agents can drive them. To make a plugin callable, see
+[the plugin bridge](docs/API.md#plugin-bridge).
+
 ### Meshbase
 
 With the Meshbase app open and signed in to a
@@ -93,6 +100,10 @@ syncix tree [target]          show the tree
 syncix ls [target]            list a node's children
 syncix find <word>            search by name or class
 syncix props <target>         show every property of an instance
+
+syncix plugin list            the Studio plugins that can be called
+syncix plugin call <id> '<json>' [--timeout s]
+                              call one, print its result as JSON
 
 syncix new <class> [name] [parent]
 syncix rename <target> <new name>
