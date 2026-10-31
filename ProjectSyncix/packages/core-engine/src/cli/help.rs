@@ -26,6 +26,12 @@ pub(crate) fn print_help() {
     syncix upload                 show what would be published (does nothing)
     syncix upload --confirm       actually publish to Roblox
 
+  Other Studio plugins
+    syncix plugin list [--timeout s]
+                                  the plugins that can be called
+    syncix plugin call <id> '<json>' [--timeout s]
+                                  call one and print its result as JSON (default 30 s)
+
   Inspect
     syncix tree [target]          show the tree
     syncix ls [target]            list a node's children

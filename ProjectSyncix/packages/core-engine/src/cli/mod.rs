@@ -22,6 +22,7 @@ mod import;
 mod import_confirm;
 mod inspect;
 mod lifecycle;
+mod plugin;
 mod style;
 mod trash;
 
@@ -76,7 +77,7 @@ const COMMAND_NAMES: &[&str] = &[
     "cat", "set", "attr", "new", "create", "mk", "rename", "rn", "rm", "del", "delete", "mv",
     "move", "upload", "sourcemap", "build", "import", "pull", "resync", "verify", "check", "tag",
     "tags", "bind", "config", "settings", "trash", "restore", "selftest", "init", "up", "start",
-    "down", "stop", "serve",
+    "down", "stop", "serve", "plugin",
 ];
 
 
@@ -139,6 +140,7 @@ pub fn execute_run(cli_args: &[String]) -> Option<i32> {
             0
         }
         "status" | "st" => status_info(),
+        "plugin" => plugin::run(&cli_args[1..]),
         "tree" => tree(arg(1)),
         "ls" | "list" => list_instances(arg(1)),
         "find" | "search" => match arg(1) {

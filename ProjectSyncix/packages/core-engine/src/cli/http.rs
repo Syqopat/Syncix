@@ -56,9 +56,21 @@ pub(crate) fn http_call(
     body: Option<&str>,
     with_token: bool,
 ) -> Result<HttpReply, String> {
+    http_call_waiting(port, http_method, fs_path, body, with_token, std::time::Duration::from_secs(15))
+}
+
+/// For a call whose answer takes longer than the usual read timeout.
+pub(crate) fn http_call_waiting(
+    port: u16,
+    http_method: &str,
+    fs_path: &str,
+    body: Option<&str>,
+    with_token: bool,
+    read_timeout: std::time::Duration,
+) -> Result<HttpReply, String> {
     let address = format!("127.0.0.1:{}", port);
     let mut flow = TcpStream::connect(&address).map_err(|e| format!("could not connect to {}: {}", address, e))?;
-    flow.set_read_timeout(Some(std::time::Duration::from_secs(15))).ok();
+    flow.set_read_timeout(Some(read_timeout)).ok();
     flow.set_write_timeout(Some(std::time::Duration::from_secs(15))).ok();
 
     let mut raw = format!(

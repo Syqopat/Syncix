@@ -18,6 +18,7 @@ pub(crate) fn known_flags(command: &str) -> Option<&'static [&'static str]> {
         "attr" => &["--delete"],
         "tag" | "tags" => &["--none"],
         "config" | "settings" => &["--schema"],
+        "plugin" => &["--timeout"],
         "set" | "rename" | "rn" => return None,
         _ => &[],
     })
