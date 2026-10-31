@@ -35,7 +35,7 @@ function Panel:OnStart(container)
 	local okVersion, versionEntry = pcall(function()
 		return container:Get("Version")
 	end)
-	self.version = (okVersion and versionEntry and versionEntry.value) or "0.1.8"
+	self.version = (okVersion and versionEntry and versionEntry.value) or "0.1.9"
 
 	if not self.plugin then
 		return
