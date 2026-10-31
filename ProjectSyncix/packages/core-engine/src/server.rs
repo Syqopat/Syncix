@@ -31,6 +31,8 @@ pub struct AppState {
     /// Counters of the background job pool, reported through /health. A rising queue
     /// means the disk cannot keep up with the changes.
     pub job_stats: Arc<crate::scheduler::JobStats>,
+    /// Calls to other Studio plugins waiting for their answer.
+    pub plugin_calls: Arc<crate::transport::PluginCalls>,
 }
 
 #[derive(Clone, Debug, serde::Serialize)]

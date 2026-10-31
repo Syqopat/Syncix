@@ -54,6 +54,11 @@ impl StudioOutbox {
         self.notify.notify_one();
     }
 
+    /// Removes queued messages that were not delivered yet.
+    pub fn withdraw(&self, unwanted: impl Fn(&Payload) -> bool) {
+        self.queue.lock().unwrap().retain(|payload| !unwanted(payload));
+    }
+
     /// Takes the next message without waiting, remembering what it touches until
     /// Studio confirms it.
     pub fn try_pop(&self) -> Option<Payload> {

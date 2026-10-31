@@ -14,6 +14,9 @@ pub enum ApiError {
     NotFound(String),
     Conflict(String),
     Internal(String),
+    PluginFailed(String),
+    Unavailable(String),
+    Timeout(String),
 }
 
 impl ApiError {
@@ -24,6 +27,9 @@ impl ApiError {
             ApiError::NotFound(m) => (StatusCode::NOT_FOUND, "not_found", m.as_str()),
             ApiError::Conflict(m) => (StatusCode::CONFLICT, "conflict", m.as_str()),
             ApiError::Internal(m) => (StatusCode::INTERNAL_SERVER_ERROR, "internal", m.as_str()),
+            ApiError::PluginFailed(m) => (StatusCode::BAD_GATEWAY, "plugin_failed", m.as_str()),
+            ApiError::Unavailable(m) => (StatusCode::SERVICE_UNAVAILABLE, "unavailable", m.as_str()),
+            ApiError::Timeout(m) => (StatusCode::GATEWAY_TIMEOUT, "timeout", m.as_str()),
         }
     }
 

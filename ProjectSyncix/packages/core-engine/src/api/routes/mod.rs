@@ -2,6 +2,7 @@ pub mod commands;
 pub mod core;
 pub mod health;
 pub mod model;
+pub mod plugin;
 pub mod rpc;
 pub mod sync;
 
@@ -30,6 +31,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/sync/push", post(sync::push))
         .route("/rpc", get(rpc::upgrade))
         .route("/commands", post(commands::run))
+        .route("/plugin/call", post(plugin::call))
+        .route("/plugin/list", get(plugin::list))
         .route("/model/tree", get(model::tree))
         .route("/model/object", get(model::object))
         .route("/model/verify", get(model::verify))

@@ -113,6 +113,14 @@ pub async fn push(
         return Ok(accepted());
     }
 
+    if payload.event_type == EventType::PluginResult {
+        // An answer nobody waits for any more (it came after the timeout) is dropped.
+        if let Some(id) = payload.data.get("request_id").and_then(|v| v.as_str()) {
+            state.plugin_calls.complete(id, payload.data.clone());
+        }
+        return Ok(accepted());
+    }
+
     // This list is the only gate messages from the plugin pass. A type missing from it
     // is dropped without a word, which reads as "I am sending it but nothing happens".
     let forwarded = matches!(

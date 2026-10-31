@@ -139,3 +139,100 @@ fn a_flood_reported_by_the_plugin_reaches_health() {
         output
     );
 }
+
+/// Plays the plugin's side of one bridge call: the next PLUGIN_CALL gets `answer`.
+fn answer_next_call(core: &TestCore, answer: serde_json::Value) -> serde_json::Value {
+    let batch = core.poll(Duration::from_secs(10)).expect("the call should reach Studio");
+    let call = batch[0].clone();
+    assert_eq!(call["event_type"], "PLUGIN_CALL", "{}", batch);
+    let mut data = answer;
+    data["request_id"] = call["data"]["request_id"].clone();
+    core.push("PLUGIN_RESULT", data);
+    call["data"].clone()
+}
+
+/// The plugin polled a moment ago, which is what makes Studio count as connected.
+fn connect(core: &TestCore) {
+    assert!((200..300).contains(&core.push("PLUGIN_METRICS", serde_json::json!({})).status));
+}
+
+fn call_in_background(
+    core: &TestCore,
+    body: serde_json::Value,
+) -> std::thread::JoinHandle<(u16, serde_json::Value)> {
+    let (port, token) = (core.port, core.token.clone());
+    std::thread::spawn(move || support::post_to(port, &token, "/plugin/call", &body))
+}
+
+#[test]
+fn a_plugin_call_returns_the_plugins_result_and_touches_nothing() {
+    let core = TestCore::start("plugin-ok", "");
+    connect(&core);
+    let before = core.get("/model/tree").body;
+    let call = call_in_background(&core, serde_json::json!({ "plugin": "tools", "input": { "a": [] } }));
+    let sent = answer_next_call(
+        &core,
+        serde_json::json!({ "status": "ok", "response": "{\"ok\":true,\"result\":{\"n\":1}}" }),
+    );
+    assert_eq!(sent["plugin"], "tools");
+    assert_eq!(sent["input"], "{\"a\":[]}", "the input travels as text, unchanged");
+
+    let (status, body) = call.join().unwrap();
+    assert_eq!(status, 200, "{}", body);
+    assert_eq!(body["result"]["n"], 1);
+    assert_eq!(core.get("/model/tree").body, before);
+    assert_eq!(std::fs::read_dir(core.sync_dir()).unwrap().count(), 0, "nothing lands on disk");
+}
+
+#[test]
+fn a_plugin_failure_or_a_missing_plugin_is_an_error() {
+    let core = TestCore::start("plugin-errors", "");
+    connect(&core);
+    for (answer, wanted) in [
+        (serde_json::json!({ "status": "no_plugin" }), 404),
+        (serde_json::json!({ "status": "error", "error": "it threw" }), 502),
+        (serde_json::json!({ "status": "ok", "response": "{\"ok\":false,\"error\":\"nope\"}" }), 502),
+        (serde_json::json!({ "status": "ok", "response": "not json" }), 502),
+    ] {
+        let call = call_in_background(&core, serde_json::json!({ "plugin": "tools" }));
+        answer_next_call(&core, answer);
+        let (status, body) = call.join().unwrap();
+        assert_eq!(status, wanted, "{}", body);
+    }
+}
+
+#[test]
+fn a_call_times_out_and_its_late_answer_is_dropped() {
+    let core = TestCore::start("plugin-late", "");
+    connect(&core);
+    let call = call_in_background(&core, serde_json::json!({ "plugin": "tools", "timeout_seconds": 1 }));
+    let batch = core.poll(Duration::from_secs(10)).expect("the call should reach Studio");
+    let (status, body) = call.join().unwrap();
+    assert_eq!(status, 504, "{}", body);
+
+    let late = core.push(
+        "PLUGIN_RESULT",
+        serde_json::json!({ "request_id": batch[0]["data"]["request_id"], "status": "ok", "response": "{\"ok\":true}" }),
+    );
+    assert!((200..300).contains(&late.status), "{}", late.body);
+
+    let unknown = core.push("PLUGIN_RESULT", serde_json::json!({ "request_id": "nobody", "status": "ok" }));
+    assert!((200..300).contains(&unknown.status), "{}", unknown.body);
+
+    let next = call_in_background(&core, serde_json::json!({ "plugin": "tools" }));
+    answer_next_call(&core, serde_json::json!({ "status": "ok", "response": "{\"ok\":true,\"result\":2}" }));
+    assert_eq!(next.join().unwrap().1["result"], 2, "later calls are not confused by it");
+}
+
+#[test]
+fn a_plugin_call_without_studio_says_so() {
+    let core = TestCore::start("plugin-offline", "");
+    let reply = core.post("/plugin/call", serde_json::json!({ "plugin": "tools" }));
+    assert_eq!(reply.status, 503, "{}", reply.body);
+    assert_eq!(core.get("/plugin/list").status, 503);
+    assert_eq!(core.get_without_token("/plugin/list").status, 401);
+
+    let (code, output) = core.cli(&["plugin", "call", "tools", "{}"]);
+    assert_eq!(code, 1, "{}", output);
+    assert!(output.contains("not connected"), "{}", output);
+}

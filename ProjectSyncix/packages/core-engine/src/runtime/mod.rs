@@ -115,6 +115,7 @@ pub async fn run(cli_args: Vec<String>) {
         access_token: api::auth::ensure_token(&cfg.root.to_string_lossy()),
         place_clash_state: Arc::new(std::sync::Mutex::new(None)),
         job_stats: jobs.stats(),
+        plugin_calls: Default::default(),
     });
 
     // 2. Disk writer (debounced): triggered whenever the model changes; after a short quiet

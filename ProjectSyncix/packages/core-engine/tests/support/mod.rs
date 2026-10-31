@@ -280,3 +280,20 @@ pub fn full_sync_payload(service_id: &str, script_id: &str, source: &str) -> ser
         ]
     })
 }
+
+/// A POST from another thread, where a TestCore cannot be shared.
+pub fn post_to(port: u16, token: &str, path: &str, body: &serde_json::Value) -> (u16, serde_json::Value) {
+    let payload = body.to_string();
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    let request = format!(
+        "POST {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: application/json\r\n\
+         Content-Length: {}\r\nX-Syncix-Token: {token}\r\n\r\n{payload}",
+        payload.len()
+    );
+    stream.write_all(request.as_bytes()).unwrap();
+    let mut text = String::new();
+    std::io::Read::read_to_string(&mut stream, &mut text).unwrap();
+    let status = text.split_whitespace().nth(1).and_then(|s| s.parse().ok()).unwrap_or(0);
+    let body = text.split("\r\n\r\n").nth(1).unwrap_or("");
+    (status, serde_json::from_str(body).unwrap_or(serde_json::Value::Null))
+}

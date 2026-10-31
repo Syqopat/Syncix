@@ -1,6 +1,8 @@
 mod full_sync;
 mod in_flight;
 mod outbox;
+mod plugin_calls;
+pub use plugin_calls::PluginCalls;
 
 pub(crate) use full_sync::*;
 pub(crate) use in_flight::*;
@@ -68,6 +70,11 @@ pub enum EventType {
     ReparentInstance,
     SetProperty,
     SetAttribute,
+
+    /// Core -> Studio: call another plugin through the bridge, or list them.
+    PluginCall,
+    /// Studio -> core: the answer, paired by request_id. Never reaches the model or the disk.
+    PluginResult,
 }
 
 

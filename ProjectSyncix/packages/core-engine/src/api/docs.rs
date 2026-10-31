@@ -17,6 +17,8 @@ use crate::api::{auth, routes};
         routes::sync::poll,
         routes::sync::push,
         routes::commands::run,
+        routes::plugin::call,
+        routes::plugin::list,
         routes::model::tree,
         routes::model::object,
         routes::model::verify,
@@ -28,7 +30,8 @@ use crate::api::{auth, routes};
         (name = "core", description = "Identity and lifetime"),
         (name = "sync", description = "The channel the Studio plugin uses"),
         (name = "commands", description = "Changes asked for by the CLI and the editor"),
-        (name = "model", description = "Reading the tree")
+        (name = "model", description = "Reading the tree"),
+        (name = "plugins", description = "Calling other Studio plugins through the bridge")
     ),
     modifiers(&TokenScheme)
 )]
