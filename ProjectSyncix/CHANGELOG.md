@@ -14,6 +14,14 @@ versions follow [Semantic Versioning](https://semver.org/).
   the bridge folder; [docs/API.md](docs/API.md) has the contract. `POST /plugin/call`
   and `GET /plugin/list` are the same thing over HTTP.
 
+### Fixed
+
+- **A script deleted in Studio or in the editor came back, empty.** Since 0.1.8 a change
+  to a file waits until the file is quiet. When the file was deleted in that moment, the
+  change still went through: a deletion was cancelled, or a new empty script was made
+  from a file that no longer existed, and Studio's delete looped. A deleted file now
+  takes its waiting change with it, and a change to a file that is gone is ignored.
+
 ## [0.1.8] - 2026-10-25
 
 ### Added

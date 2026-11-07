@@ -63,6 +63,10 @@ impl Settling {
         self.events.push((event, Instant::now()));
     }
 
+    pub(super) fn forget(&mut self, paths: &[std::path::PathBuf]) {
+        self.events.retain(|(held, _)| !held.paths.iter().any(|p| paths.contains(p)));
+    }
+
     pub(super) fn ripe(&mut self) -> Vec<Event> {
         let now = Instant::now();
         let (ripe, waiting): (Vec<_>, Vec<_>) = self
@@ -95,5 +99,16 @@ mod tests {
         let ripe = settling.ripe();
         assert_eq!(ripe.len(), 2);
         assert!(settling.ripe().is_empty());
+    }
+
+    #[test]
+    fn a_deleted_file_takes_its_held_change_with_it() {
+        let mut settling = Settling::new(Duration::from_millis(0));
+        settling.hold(modified("/p/src/A.lua"));
+        settling.hold(modified("/p/src/B.lua"));
+        settling.forget(&["/p/src/A.lua".into()]);
+        let ripe = settling.ripe();
+        assert_eq!(ripe.len(), 1);
+        assert_eq!(ripe[0].paths[0], std::path::PathBuf::from("/p/src/B.lua"));
     }
 }

@@ -81,7 +81,13 @@ pub async fn start_watcher(
             match rx.recv_timeout(std::time::Duration::from_millis(50)) {
                 Ok(Ok(event)) => match event.kind {
                     EventKind::Any | EventKind::Modify(_) | EventKind::Create(_) => settling.hold(event),
-                    _ => arrived.push(event),
+                    _ => {
+                        // A held change to a file that is now gone must not outlive it.
+                        if matches!(event.kind, EventKind::Remove(_)) {
+                            settling.forget(&event.paths);
+                        }
+                        arrived.push(event);
+                    }
                 },
                 Ok(Err(e)) => error!("Watch error: {:?}", e),
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
@@ -155,7 +161,7 @@ fn handle_event(
     // The pending deletion is cancelled.
     if !pending_deletes.is_empty() {
         let dm = data_model.blocking_read();
-        for path in &event.paths {
+        for path in event.paths.iter().filter(|p| p.exists()) {
             if let Some(u) = crate::layout::uuid_for_path(&dm, sync_dir, path) {
                 pending_deletes.remove(&u);
             }
@@ -170,6 +176,11 @@ fn handle_event(
     }
 
     for path in &event.paths {
+        // A change reported for a file that is gone by now: a create of an empty script
+        // made from it put an object deleted in Studio straight back.
+        if !path.exists() {
+            continue;
+        }
         // Paths the user chose to ignore are not read.
         if crate::layout::is_ignored(path, sync_dir, ignore) {
             continue;

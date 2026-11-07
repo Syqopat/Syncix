@@ -236,3 +236,56 @@ fn a_plugin_call_without_studio_says_so() {
     assert_eq!(code, 1, "{}", output);
     assert!(output.contains("not connected"), "{}", output);
 }
+
+/// Deleting the only script of a service in the editor deletes it in Studio, and the
+/// service's folder folds back into one file.
+#[test]
+fn deleting_an_only_child_on_disk_deletes_it_in_studio() {
+    let core = TestCore::start("disk-delete", "");
+    let service = uuid::Uuid::new_v4().to_string();
+    let script = uuid::Uuid::new_v4().to_string();
+    core.push("FULL_SYNC", full_sync_payload(&service, &script, "return 1"));
+    let file = core.sync_dir().join("ServerScriptService").join("Main.server.lua");
+    core.wait_for_file("ServerScriptService/Main.server.lua").expect("written");
+    std::thread::sleep(Duration::from_millis(800));
+    std::fs::remove_file(&file).unwrap();
+
+    let mut seen = String::new();
+    let deadline = std::time::Instant::now() + Duration::from_secs(15);
+    while std::time::Instant::now() < deadline && !seen.contains("DESTROY") {
+        if let Some(message) = core.poll(Duration::from_secs(1)) {
+            seen.push_str(&message.to_string());
+        }
+    }
+    assert!(seen.contains("DESTROY") && seen.contains(&script), "not deleted in Studio: {}", seen);
+    assert!(!seen.contains("\"CREATE\""), "nothing should be created again: {}", seen);
+    assert!(core.wait_for_file("ServerScriptService.serverscriptservice.json").is_some(),
+        "the empty service should be one file again");
+    assert!(!core.sync_dir().join("ServerScriptService").exists());
+}
+
+/// Deleting the only child in Studio folds its parent's folder back into one file. The
+/// watcher used to read that as a new script appearing and created it again in Studio.
+#[test]
+fn deleting_an_only_child_in_studio_does_not_bring_it_back() {
+    let core = TestCore::start("studio-delete", "");
+    let service = uuid::Uuid::new_v4().to_string();
+    let script = uuid::Uuid::new_v4().to_string();
+    core.push("FULL_SYNC", full_sync_payload(&service, &script, "return 1"));
+    core.wait_for_file("ServerScriptService/Main.server.lua").expect("written");
+    std::thread::sleep(Duration::from_millis(800));
+
+    core.push(
+        "COMPOSITE_UPDATE",
+        serde_json::json!({ "patches": [{ "event_type": "DESTROY", "data": { "syncix_id": script } }] }),
+    );
+    let mut seen = String::new();
+    let deadline = std::time::Instant::now() + Duration::from_secs(4);
+    while std::time::Instant::now() < deadline {
+        if let Some(message) = core.poll(Duration::from_secs(1)) {
+            seen.push_str(&message.to_string());
+        }
+    }
+    assert!(!seen.contains("Main"), "the deleted script came back: {}", seen);
+    assert!(!core.sync_dir().join("ServerScriptService").join("Main.server.lua").exists());
+}
