@@ -7,6 +7,7 @@ mod health;
 mod layout;
 mod localization;
 #[allow(dead_code)]
+mod mesh_split;
 mod model;
 mod project;
 mod rbxmx;

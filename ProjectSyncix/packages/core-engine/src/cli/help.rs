@@ -23,6 +23,8 @@ pub(crate) fn print_help() {
     syncix build [-o file] [target]
                                   export the tree as Roblox XML (.rbxmx)
     syncix import <path> [parent] import a Syncix folder, .json, .rbxmx or .rbxlx
+    syncix mesh split <model> [-o file] [--limit n]
+                                  cut a .glb/.gltf/.obj/.fbx under 20,000 triangles a piece
     syncix upload                 show what would be published (does nothing)
     syncix upload --confirm       actually publish to Roblox
 

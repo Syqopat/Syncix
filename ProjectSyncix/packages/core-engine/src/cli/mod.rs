@@ -22,6 +22,7 @@ mod import;
 mod import_confirm;
 mod inspect;
 mod lifecycle;
+mod mesh;
 mod plugin;
 mod style;
 mod trash;
@@ -77,7 +78,7 @@ const COMMAND_NAMES: &[&str] = &[
     "cat", "set", "attr", "new", "create", "mk", "rename", "rn", "rm", "del", "delete", "mv",
     "move", "upload", "sourcemap", "build", "import", "pull", "resync", "verify", "check", "tag",
     "tags", "bind", "config", "settings", "trash", "restore", "selftest", "init", "up", "start",
-    "down", "stop", "serve", "plugin",
+    "down", "stop", "serve", "plugin", "mesh",
 ];
 
 
@@ -141,6 +142,7 @@ pub fn execute_run(cli_args: &[String]) -> Option<i32> {
         }
         "status" | "st" => status_info(),
         "plugin" => plugin::run(&cli_args[1..]),
+        "mesh" => mesh::run(&cli_args[1..]),
         "tree" => tree(arg(1)),
         "ls" | "list" => list_instances(arg(1)),
         "find" | "search" => match arg(1) {

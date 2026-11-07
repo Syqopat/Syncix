@@ -19,6 +19,7 @@ pub(crate) fn known_flags(command: &str) -> Option<&'static [&'static str]> {
         "tag" | "tags" => &["--none"],
         "config" | "settings" => &["--schema"],
         "plugin" => &["--timeout"],
+        "mesh" => &["--output", "--limit"],
         "set" | "rename" | "rn" => return None,
         _ => &[],
     })
