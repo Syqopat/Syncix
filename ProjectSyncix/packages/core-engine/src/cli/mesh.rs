@@ -42,18 +42,20 @@ pub(crate) fn run(cli_args: &[String]) -> i32 {
         return 1;
     }
     let output = PathBuf::from(output_file(cli_args, &mesh_split::default_output(&input).to_string_lossy()));
-    match split_and_report(&input, &output, limit) {
+    match split_and_report(&input, &output, limit, true) {
         Some(_) => 0,
         None => 1,
     }
 }
 
 /// Cuts the model and prints what became of each mesh. None after saying why it failed.
-pub(crate) fn split_and_report(input: &Path, output: &Path, limit: u32) -> Option<Vec<MeshReport>> {
+/// `show_output` is false when the cut goes to a temporary file nobody will look for.
+pub(crate) fn split_and_report(input: &Path, output: &Path, limit: u32, show_output: bool) -> Option<Vec<MeshReport>> {
+    let target = if show_output { format!(" -> {}", output.display()) } else { String::new() };
     print_info(&format!(
-        "{} -> {}  (limit {} triangles per piece)",
+        "{}{}  (limit {} triangles per piece)",
         input.display(),
-        output.display(),
+        target,
         group_digits(limit as u64)
     ));
     let split = match mesh_split::split(input, output, limit) {

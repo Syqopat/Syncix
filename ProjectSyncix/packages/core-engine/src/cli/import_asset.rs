@@ -105,7 +105,7 @@ fn prepare_model(source: &Path, work: &Path) -> Result<PathBuf, String> {
             .file_name()
             .ok_or("The model has no file name.")?,
     );
-    let meshes = super::mesh::split_and_report(source, &output, ROBLOX_TRIANGLE_LIMIT).ok_or_else(String::new)?;
+    let meshes = super::mesh::split_and_report(source, &output, ROBLOX_TRIANGLE_LIMIT, false).ok_or_else(String::new)?;
     if meshes.iter().any(|m| m.was_cut()) {
         return Ok(output);
     }
