@@ -25,6 +25,14 @@ sides in the same state.
   `import` — script your world from a terminal or let an AI agent do it.
 - **Fits the tools you have.** `sourcemap.json` for luau-lsp, `.rbxmx` export, and
   folders written in Syncix's layout can be imported straight back into any place.
+- **Import any file.** `syncix import` (or **Import into Studio** in the VS Code
+  Explorer) brings in models and places (`.rbxm`, `.rbxmx`, `.rbxl`, `.rbxlx`), scripts,
+  data (`.json`, `.toml`, `.csv`) and text. Images, sounds, videos and 3D models
+  (`.fbx`, `.glb`, `.gltf`, `.obj`) are uploaded to Roblox with your Open Cloud key and
+  put in place, after you confirm.
+- **High-poly models just work.** Roblox refuses a mesh over 20,000 triangles. Syncix
+  cuts it into as few solid pieces as fit, keeping UVs, materials and the rig, and the
+  pieces land exactly where the original was. `syncix mesh split` does only the cut.
 
 ## Install
 
@@ -92,7 +100,11 @@ syncix selftest               run an end-to-end scenario against real Studio
 syncix sourcemap [-o file]    generate sourcemap.json for luau-lsp
 syncix build [-o file] [target]
                               export the tree as Roblox XML (.rbxmx)
-syncix import <path> [parent] import a Syncix folder, .json, .rbxmx or .rbxlx
+syncix import <path> [parent] import a Syncix folder, model, place, script, data or text
+syncix import <media> [parent] --confirm [--user id | --group id]
+                              upload an image, sound, video or 3D model, then place it
+syncix mesh split <model> [-o file] [--limit n]
+                              cut a model under 20,000 triangles a piece
 syncix upload                 show what would be published (does nothing)
 syncix upload --confirm       actually publish to Roblox
 

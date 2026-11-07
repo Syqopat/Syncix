@@ -156,12 +156,58 @@ curl -s -X POST -H "X-Syncix-Token: $TOKEN" -H "Content-Type: application/json" 
      "http://127.0.0.1:$PORT/commands"
 ```
 
+## Importing files
+
+`syncix import <path> [parent]` takes any of these. `parent` is a name or an id and
+defaults to `Workspace`.
+
+| File | Becomes |
+|---|---|
+| a folder, or `.json` with a `syncix_id` | the tree written in Syncix's layout |
+| `.rbxm`, `.rbxmx`, `.rbxl`, `.rbxlx` | the instances inside; a place's services merge into this place's |
+| `.lua`, `.luau` | a ModuleScript; `Name.server.lua` a Script, `Name.client.lua` a LocalScript |
+| `.json`, `.toml` | a ModuleScript that returns the data as a table |
+| `.csv` | a LocalizationTable |
+| any other text | a StringValue |
+| `.png`, `.jpg`, `.bmp`, `.tga` | uploaded, then a Decal (an ImageLabel when the parent is a GUI) |
+| `.mp3`, `.ogg`, `.wav`, `.flac` | uploaded, then a Sound |
+| `.mp4`, `.webm`, `.mov` | uploaded, then a VideoFrame |
+| `.fbx`, `.glb`, `.gltf`, `.obj` | cut under 20,000 triangles a piece if needed, uploaded, then a Model |
+
+Media goes through the Open Cloud Assets API. Without `--confirm` the command only says
+what it would upload. It needs:
+
+- `SYNCIX_API_KEY`: an Open Cloud key with the `asset:read` and `asset:write` scopes.
+- An owner: `--user <id>` or `--group <id>`, or in `syncix.toml`:
+
+  ```toml
+  [assets]
+  user_id = 123456     # or group_id = 7890
+  ```
+
+Roblox moderates images, sounds and videos; until it has, only their owner sees them.
+
+The Syncix plugin puts an uploaded image or model in place itself, through the plugin
+bridge under the id `syncix.insert_asset`. That id is reserved and is not listed.
+
+### Cutting a model
+
+`syncix mesh split <model> [-o file] [--limit n]` writes `<model>_split.<ext>` next to
+the model. Faces are sorted along the longest side of the mesh and cut where the
+triangle count reaches its share, so a 100,000 triangle mesh under a 20,000 limit becomes
+five pieces. UVs, materials, skin weights and morph targets go with every piece; a mesh
+without normals gets them from the whole mesh first, so there is no seam where pieces
+meet. `.glb`, `.gltf` and `.obj` are cut by Syncix; `.fbx`, and a glTF stored with
+Draco, meshopt or quantization, are cut in Blender, which must then be installed.
+
 ## Environment variables
 
 | Variable | Used by | What it does |
 |---|---|---|
 | `SYNCIX_PORT` | every CLI command that talks to a core | The port of the core to use. Without it the CLI takes the project folder's core, or the first one it finds. A program driving the CLI for one project sets it so the command can never reach another project. |
-| `SYNCIX_API_KEY` | `syncix upload` | Roblox Open Cloud key. Read from the environment only — a key in `syncix.toml` is refused, because that file goes into version control. |
+| `SYNCIX_API_KEY` | `syncix upload`, `syncix import` of media | Roblox Open Cloud key. Read from the environment only — a key in `syncix.toml` is refused, because that file goes into version control. |
+| `SYNCIX_BLENDER` | `syncix mesh split`, `syncix import` of a model | Path to Blender, when it is not on `PATH` or in its usual install folder. |
+| `SYNCIX_OPEN_CLOUD_URL` | `syncix import` of media | Base URL of the Open Cloud API, for a proxy. Default `https://apis.roblox.com`. |
 | `RUST_LOG` | the core | log filter, e.g. `RUST_LOG=debug` or `RUST_LOG=syncix_core=trace`. Default `info,syncix_core=debug`. |
 
 Nothing else is read from the environment. Every other setting lives in

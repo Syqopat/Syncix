@@ -13,6 +13,16 @@ versions follow [Semantic Versioning](https://semver.org/).
   JSON, for scripts and AI agents. Any plugin can join by keeping a BindableFunction in
   the bridge folder; [docs/API.md](docs/API.md) has the contract. `POST /plugin/call`
   and `GET /plugin/list` are the same thing over HTTP.
+- **Import any file.** `syncix import` and **Import into Studio** now take models and
+  places in binary too (`.rbxm`, `.rbxl`), scripts (`.lua`, `.luau`), data (`.json`,
+  `.toml` as a ModuleScript, `.csv` as a LocalizationTable) and text. Images, sounds,
+  videos and 3D models are uploaded with the Open Cloud Assets API and put in place:
+  a Decal or ImageLabel, a Sound, a VideoFrame, a Model. Nothing is uploaded without
+  `--confirm` (VS Code asks first); the key comes only from `SYNCIX_API_KEY`.
+- **High-poly models are cut to fit.** Roblox refuses a mesh over 20,000 triangles.
+  A model over that is cut into as few solid pieces as fit before it is uploaded,
+  with UVs, materials, the rig and seamless normals kept. `syncix mesh split` does
+  only the cut: `.glb`, `.gltf` and `.obj` without Blender, `.fbx` with it.
 
 ### Fixed
 

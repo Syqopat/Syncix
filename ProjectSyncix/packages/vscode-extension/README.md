@@ -22,6 +22,15 @@ restore.
   `Model.PrimaryPart`
 - **Service settings** — `Lighting.ClockTime`, `Workspace.Gravity` and the rest
 
+## Import any file
+
+Right-click a file or folder in the Explorer and choose **Import into Studio**. Models
+and places (`.rbxm`, `.rbxmx`, `.rbxl`, `.rbxlx`), scripts, data (`.json`, `.toml`,
+`.csv`) and text go straight in. Images, sounds, videos and 3D models (`.fbx`, `.glb`,
+`.gltf`, `.obj`) are uploaded to Roblox with the Open Cloud key in `SYNCIX_API_KEY`
+after you confirm, then placed as a Decal, Sound, VideoFrame or Model. A model over
+Roblox's 20,000 triangle limit is cut into pieces first, rig and textures kept.
+
 ## Getting started
 
 1. Install this extension.
