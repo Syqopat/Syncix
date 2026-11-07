@@ -121,8 +121,10 @@ pub fn write_full_tree(dm: &DataModel, sync_dir: &str, ignore: &[String], allow_
     let mut rescued: Vec<PathBuf> = Vec::new();
     for (path, content) in &expected {
         let on_disk = fs::read_to_string(path).ok();
-        if on_disk.as_deref() == Some(content.as_str()) {
-            continue;
+        if let Some(current) = on_disk.as_deref() {
+            if current == content.as_str() || same_apart_from_timestamp(current, content) {
+                continue;
+            }
         }
         // A file that differs from the model and does NOT hold the content we last wrote
         // was changed by something else -- almost always an edit made while the core was

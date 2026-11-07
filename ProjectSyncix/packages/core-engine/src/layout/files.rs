@@ -198,6 +198,27 @@ pub(crate) fn node_content(node: &InstanceNode) -> String {
     }
 }
 
+/// Do two data files describe the same object, apart from when it was last touched?
+///
+/// Every FULL_SYNC rebuilds the model from Studio, and every node it builds carries a
+/// fresh `last_updated`. Compared as text, each data file then differed from the disk and
+/// was written again, unchanged in every other byte: a project kept in git showed every
+/// synced file as modified after each Studio session, and a core that had just started
+/// (its record of own writes still empty) copied each of them to the trash as an offline
+/// edit. The value on disk is never read back as the object's time (a file applied to the
+/// model is stamped with the moment it was read), so leaving the older value is safe.
+pub(crate) fn same_apart_from_timestamp(on_disk: &str, expected: &str) -> bool {
+    fn without_timestamp(text: &str) -> Option<serde_json::Value> {
+        let mut value: serde_json::Value = serde_json::from_str(text).ok()?;
+        value.as_object_mut()?.remove("last_updated")?;
+        Some(value)
+    }
+    match (without_timestamp(on_disk), without_timestamp(expected)) {
+        (Some(left), Some(right)) => left == right,
+        _ => false,
+    }
+}
+
 /// Is this a file Syncix COULD HAVE PRODUCED?
 ///
 /// The reconcile writer used to delete every file not on the expected list, so

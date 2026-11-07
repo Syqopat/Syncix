@@ -11,3 +11,4 @@ mod offline_edit_tests;
 mod trash_tests;
 mod path_matching_tests;
 mod suffix_tests;
+mod timestamp_tests;
