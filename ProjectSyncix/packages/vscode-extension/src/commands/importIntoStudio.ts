@@ -1,4 +1,5 @@
 import * as http from 'http';
+import * as path from 'path';
 import * as vscode from 'vscode';
 import { spawn } from 'child_process';
 import * as env from '../core/env';
@@ -6,10 +7,11 @@ import { coreProjectRoot } from '../core/project';
 import { resolveCorePaths } from '../core/process';
 
 /**
- * "Syncix: Import into Studio" on a folder or a model file in the Explorer.
+ * "Syncix: Import into Studio" on any file or folder in the Explorer.
  *
- * A model kept outside the sync folder (what the assetkit tool writes, or a .rbxmx) is
- * brought into the place. Copying such a folder into the sync folder cannot work: the
+ * A model kept outside the sync folder (what the assetkit tool writes, an .rbxm or .rbxmx),
+ * a script, data, text, or an image, sound, video or 3D model is brought into the place.
+ * Media is uploaded to Roblox first, so it is only sent after the user agrees. Copying such a folder into the sync folder cannot work: the
  * watcher reads one file at a time and the identities in them belong to the place they
  * came from. The CLI reads the whole tree in one go and creates it with fresh identities,
  * so the same folder can be imported twice and gives two copies.
@@ -21,7 +23,7 @@ export async function importIntoStudio(uri?: vscode.Uri) {
             canSelectFiles: true,
             canSelectFolders: true,
             openLabel: 'Import into Studio',
-            title: 'Choose a model folder, a .json or a .rbxmx file',
+            title: 'Choose a file or a folder to bring into Studio',
         });
         target = picked?.[0]?.fsPath;
     }
@@ -30,6 +32,21 @@ export async function importIntoStudio(uri?: vscode.Uri) {
     const parent = await pickImportParent();
     if (!parent) return; // the user closed the list
 
+    const args = ['import', target, parent];
+    if (uploadsToRoblox(target)) {
+        const upload = 'Upload';
+        const answer = await vscode.window.showWarningMessage(
+            `Syncix: ${path.basename(target)} is uploaded to Roblox as an asset, then put in ${parent}.`,
+            {
+                modal: true,
+                detail: 'The upload uses the Open Cloud key in SYNCIX_API_KEY and the owner set with [assets] user_id or group_id in syncix.toml. It cannot be undone from here.',
+            },
+            upload
+        );
+        if (answer !== upload) return;
+        args.push('--confirm');
+    }
+
     const paths = resolveCorePaths();
     if (!paths) {
         vscode.window.showErrorMessage('Syncix: the core was not found; try Syncix: Restart Core first.');
@@ -37,13 +54,13 @@ export async function importIntoStudio(uri?: vscode.Uri) {
     }
     const output = vscode.window.createOutputChannel('Syncix Import');
     output.show(true);
-    output.appendLine(`syncix import "${target}" ${parent}`);
+    output.appendLine(`syncix ${args.map((a) => (a.includes(' ') ? `"${a}"` : a)).join(' ')}`);
 
     await vscode.window.withProgress(
         { location: vscode.ProgressLocation.Notification, title: `Syncix: importing into ${parent}...` },
         () =>
             new Promise<void>((resolve) => {
-                const child = spawn(paths.exePath, ['import', target as string, parent], { cwd: paths.cwd });
+                const child = spawn(paths.exePath, args, { cwd: paths.cwd });
                 // The colours the CLI writes for a terminal are noise in an output channel.
                 const write = (data: Buffer) =>
                     output.append(data.toString().replace(/\u001b\[[0-9;]*m/g, ''));
@@ -65,6 +82,18 @@ export async function importIntoStudio(uri?: vscode.Uri) {
                 });
             })
     );
+}
+
+const MEDIA = new Set([
+    '.png', '.jpg', '.jpeg', '.bmp', '.tga',
+    '.mp3', '.ogg', '.wav', '.flac',
+    '.mp4', '.webm', '.mov',
+    '.fbx', '.glb', '.gltf', '.obj',
+]);
+
+/** Images, sounds, videos and 3D models: the files the CLI uploads before it can place them. */
+export function uploadsToRoblox(file: string): boolean {
+    return MEDIA.has(path.extname(file).toLowerCase());
 }
 
 /** Where the import should land: the services of the place, Workspace first. */

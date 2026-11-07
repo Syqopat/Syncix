@@ -163,7 +163,7 @@
       "explorer/context": [
         {
           "command": "syncix.importIntoStudio",
-          "when": "explorerResourceIsFolder || resourceExtname == .json || resourceExtname == .rbxmx || resourceExtname == .rbxm",
+          "when": "resourceScheme == file",
           "group": "syncix@1"
         },
         {
