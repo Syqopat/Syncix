@@ -6,6 +6,7 @@
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 local SyncConfig = require(script.Parent.Parent.Core.SyncConfig)
 local PluginBridge = require(script.Parent.PluginBridge)
+local AssetInsert = require(script.Parent.AssetInsert)
 
 local CommandDispatcher = {}
 CommandDispatcher.__index = CommandDispatcher

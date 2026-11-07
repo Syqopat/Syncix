@@ -53,3 +53,50 @@ it("refuses a reply that is not text or is too large to send", function()
 	expectEqual(PluginBridge.Handle({ action = "call", plugin = "table", input = "{}" }).status, "error")
 	expectEqual(PluginBridge.Handle({ action = "call", plugin = "huge", input = "{}" }).status, "error")
 end)
+
+local function encoded(run: () -> any): (any, any)
+	local http = game:GetService("HttpService")
+	local original = http.JSONEncode
+	local captured
+	http.JSONEncode = function(_, value)
+		captured = value
+		return "encoded"
+	end
+	local answer = run()
+	http.JSONEncode = original
+	return answer, captured
+end
+
+it("answers Syncix's own entries with the bridge contract, without listing them", function()
+	local seen
+	local builtins = {
+		["syncix.echo"] = function(input)
+			seen = input
+			return { got = input.n }
+		end,
+	}
+	local answer, reply = encoded(function()
+		return PluginBridge.Handle({ request_id = "r", action = "call", plugin = "syncix.echo", input = { n = 3 } }, builtins)
+	end)
+	expectEqual(answer.status, "ok")
+	expectEqual(answer.response, "encoded")
+	expectEqual(seen.n, 3)
+	expectEqual(reply.ok, true)
+	expectEqual(reply.result.got, 3)
+	local listed = PluginBridge.Handle({ request_id = "r", action = "list" }, builtins)
+	expect(not table.find(listed.plugins, "syncix.echo"), "a built-in entry is not listed")
+end)
+
+it("turns a built-in entry's error into ok = false", function()
+	local builtins = {
+		["syncix.fail"] = function()
+			error("no such asset", 0)
+		end,
+	}
+	local answer, reply = encoded(function()
+		return PluginBridge.Handle({ action = "call", plugin = "syncix.fail", input = {} }, builtins)
+	end)
+	expectEqual(answer.status, "ok")
+	expectEqual(reply.ok, false)
+	expectEqual(reply.error, "no such asset")
+end)

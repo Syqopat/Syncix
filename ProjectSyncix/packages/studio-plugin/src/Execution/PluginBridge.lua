@@ -38,7 +38,19 @@ local function list(data: any)
 	return { request_id = data.request_id, status = "ok", plugins = ids }
 end
 
-local function call(data: any)
+--- A plugin built into Syncix itself, answered with the same contract as any other.
+local function builtin(data: any, handler: (any) -> any)
+	local input = if type(data.input) == "string" then HttpService:JSONDecode(data.input) else data.input
+	local ok, result = pcall(handler, input)
+	local reply = if ok then { ok = true, result = result } else { ok = false, error = tostring(result) }
+	return { request_id = data.request_id, status = "ok", response = HttpService:JSONEncode(reply) }
+end
+
+local function call(data: any, builtins: { [string]: (any) -> any }?)
+	local handler = builtins and builtins[data.plugin]
+	if handler then
+		return builtin(data, handler)
+	end
 	local bindable = PluginBridge.Folder():FindFirstChild(data.plugin)
 	if not bindable or not bindable:IsA("BindableFunction") then
 		return { request_id = data.request_id, status = "no_plugin" }
@@ -55,12 +67,13 @@ local function call(data: any)
 end
 
 --- The PLUGIN_RESULT data for one PLUGIN_CALL. May yield for as long as the plugin takes.
-function PluginBridge.Handle(data: any)
+--- `builtins` are Syncix's own entries, by id; they are called but never listed.
+function PluginBridge.Handle(data: any, builtins: { [string]: (any) -> any }?)
 	local ok, answer = pcall(function()
 		if data.action == "list" then
 			return list(data)
 		end
-		return call(data)
+		return call(data, builtins)
 	end)
 	if ok then
 		return answer
