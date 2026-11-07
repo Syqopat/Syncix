@@ -21,6 +21,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   change still went through: a deletion was cancelled, or a new empty script was made
   from a file that no longer existed, and Studio's delete looped. A deleted file now
   takes its waiting change with it, and a change to a file that is gone is ignored.
+- **Every Studio session marked the whole sync folder as changed.** Each full sync gives
+  every object a new timestamp, and every data file was written again for that value
+  alone, so git showed the whole tree as modified and a freshly started core copied each
+  file to the trash as an offline edit. A file that differs only in its timestamp is now
+  left alone.
 
 ## [0.1.8] - 2026-10-25
 
