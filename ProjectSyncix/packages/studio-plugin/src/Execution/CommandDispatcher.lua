@@ -147,7 +147,13 @@ function CommandDispatcher:_AnswerPluginCall(data: any)
         if not SyncConfig.ApplyToStudio() then
             answer = PluginBridge.Refuse(data, "This project's sync mode does not let the core change Studio.")
         else
-            answer = PluginBridge.Handle(data)
+            answer = PluginBridge.Handle(data, {
+                [AssetInsert.ID] = function(input)
+                    return AssetInsert.Run(input, function(id)
+                        return self.patchExecutor.cache:GetInstance(id)
+                    end)
+                end,
+            })
         end
         self.connectionManager:Send({ version = "v1", event_type = "PLUGIN_RESULT", data = answer })
     end)
