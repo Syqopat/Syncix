@@ -14,6 +14,7 @@ pub(crate) fn known_flags(command: &str) -> Option<&'static [&'static str]> {
         "restore" => &["--in", "--class", "--since", "--dry-run", "--all"],
         "bind" => &["--studio", "--disk"],
         "upload" => &["--confirm"],
+        "import" => &["--confirm", "--user", "--group"],
         "build" | "sourcemap" => &["--output"],
         "attr" => &["--delete"],
         "tag" | "tags" => &["--none"],

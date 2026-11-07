@@ -1,7 +1,9 @@
 #[allow(dead_code)]
 mod api;
+mod asset_upload;
 mod catalog;
 mod cli;
+mod file_import;
 mod file_sync;
 mod health;
 mod layout;

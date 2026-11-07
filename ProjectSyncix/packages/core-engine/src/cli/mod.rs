@@ -19,6 +19,7 @@ mod edit;
 mod help;
 mod http;
 mod import;
+mod import_asset;
 mod import_confirm;
 mod inspect;
 mod lifecycle;

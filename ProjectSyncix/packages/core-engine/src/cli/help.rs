@@ -22,7 +22,12 @@ pub(crate) fn print_help() {
     syncix sourcemap [-o file]    generate sourcemap.json for luau-lsp
     syncix build [-o file] [target]
                                   export the tree as Roblox XML (.rbxmx)
-    syncix import <path> [parent] import a Syncix folder, .json, .rbxmx or .rbxlx
+    syncix import <path> [parent] import any file: a Syncix folder, a model or place
+                                  (.rbxm/.rbxmx/.rbxl/.rbxlx), a script (.lua/.luau),
+                                  data (.json/.toml/.csv) or text
+    syncix import <media> [parent] [--confirm] [--user id | --group id]
+                                  upload an image, sound, video or 3D model to Roblox
+                                  and put it in place (a dry run without --confirm)
     syncix mesh split <model> [-o file] [--limit n]
                                   cut a .glb/.gltf/.obj/.fbx under 20,000 triangles a piece
     syncix upload                 show what would be published (does nothing)

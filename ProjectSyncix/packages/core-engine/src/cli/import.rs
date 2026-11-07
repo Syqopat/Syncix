@@ -6,7 +6,7 @@ use super::*;
 
 /// Refuses to start when Studio is not there: every create would sit in the queue and
 /// nothing would be created, which used to look like a successful import.
-fn require_studio(port: u16) -> bool {
+pub(crate) fn require_studio(port: u16) -> bool {
     if studio_is_connected(port) {
         return true;
     }
@@ -15,26 +15,68 @@ fn require_studio(port: u16) -> bool {
     false
 }
 
-/// Brings a .rbxmx / .rbxlx file into the tree (the last item Rojo had and Syncix lacked).
+/// `syncix import <file | folder> [parent] [--confirm] [--user id | --group id]`.
 ///
-/// For every node a CREATE_INSTANCE is sent first, then its properties. Top-down
-/// creation order matters: a child cannot be sent before its parent exists.
-/// `syncix import <file.rbxmx | folder | file.json> [parent]`.
-///
-/// A folder (or a single data file) is read as Syncix's own layout — the shape assetkit
-/// writes models in, and the shape the sync folder itself has. Anything else is read as
-/// Roblox XML.
+/// A folder, or a data file that carries a Syncix identity, is read as Syncix's own layout:
+/// the shape assetkit writes models in, and the shape the sync folder itself has. Models,
+/// places, scripts, data and text are read into instances here. Images, sounds, videos and
+/// 3D models are uploaded to Roblox first, and only with --confirm.
 pub(crate) fn import_target(cli_args: &[String]) -> i32 {
-    let Some(target) = cli_args.get(1) else {
-        report_error("Usage: syncix import <file.rbxmx | folder | file.json> [parent]");
+    let usage = "Usage: syncix import <file | folder> [parent] [--confirm] [--user id | --group id]";
+    let mut rest = vec![cli_args[0].clone()];
+    let mut options = ImportOptions::default();
+    let mut args = cli_args.iter().skip(1);
+    while let Some(a) = args.next() {
+        match a.as_str() {
+            "--confirm" => options.confirm = true,
+            "--user" | "--group" => {
+                let Some(value) = args.next() else {
+                    report_error(&format!("{} needs an id.", a));
+                    return 1;
+                };
+                if a == "--user" {
+                    options.user = Some(value.clone());
+                } else {
+                    options.group = Some(value.clone());
+                }
+            }
+            _ => rest.push(a.clone()),
+        }
+    }
+    let Some(target) = rest.get(1) else {
+        report_error(usage);
         return 1;
     };
     let path = PathBuf::from(target);
-    if path.is_dir() || target.to_ascii_lowercase().ends_with(".json") {
-        import_tree(cli_args)
-    } else {
-        import_rbxmx(cli_args)
+    if !path.exists() {
+        report_error(&format!("{} was not found.", target));
+        if let Some(hint) = file_hint(target) {
+            print_hint(&hint);
+        }
+        return 1;
     }
+    let kind = match crate::file_import::kind_of(&path) {
+        Ok(kind) => kind,
+        Err(e) => {
+            report_error(&e);
+            return 1;
+        }
+    };
+    if options.confirm && !matches!(kind, crate::file_import::FileKind::Asset(_)) {
+        print_dim("  --confirm is only needed for files that are uploaded to Roblox; ignored.");
+    }
+    match kind {
+        crate::file_import::FileKind::SyncixTree => import_tree(&rest),
+        crate::file_import::FileKind::Instances => import_rbxmx(&rest),
+        crate::file_import::FileKind::Asset(kind) => super::import_asset::import_asset(&rest, kind, &options),
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct ImportOptions {
+    pub confirm: bool,
+    pub user: Option<String>,
+    pub group: Option<String>,
 }
 
 /// Creates a tree written in Syncix's layout in the place. Every instance is created with
@@ -168,9 +210,13 @@ pub(crate) fn import_tree(cli_args: &[String]) -> i32 {
     0
 }
 
+/// Brings a file read into instances (a model, a place, a script, data or text) into the place.
+///
+/// Every node is sent as one CREATE_INSTANCE carrying its properties, top-down: a child
+/// cannot be sent before its parent exists.
 pub(crate) fn import_rbxmx(cli_args: &[String]) -> i32 {
     let Some(file_path) = cli_args.get(1) else {
-        report_error("Usage: syncix import <file.rbxmx> [parent]");
+        report_error("Usage: syncix import <file> [parent]");
         return 1;
     };
     let Some(port) = require_core() else { return 1 };
@@ -179,23 +225,10 @@ pub(crate) fn import_rbxmx(cli_args: &[String]) -> i32 {
     }
     let parent_ref = cli_args.get(2).cloned().unwrap_or_else(|| "Workspace".to_string());
 
-    let xml = match std::fs::read_to_string(file_path) {
-        Ok(x) => x,
-        Err(e) => {
-            report_error(&format!("Could not read {}: {}", file_path, e));
-            if e.kind() == std::io::ErrorKind::NotFound {
-                if let Some(hint) = file_hint(file_path) {
-                    print_hint(&hint);
-                }
-            }
-            return 1;
-        }
-    };
-
-    let (root_list, skipped) = match crate::rbxmx_import::parse_text(&xml) {
+    let (root_list, skipped) = match crate::file_import::read(std::path::Path::new(file_path)) {
         Ok(v) => v,
         Err(e) => {
-            report_error(&format!("Could not parse {}: {}", file_path, e));
+            report_error(&e);
             return 1;
         }
     };
