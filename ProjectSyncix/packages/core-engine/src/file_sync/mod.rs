@@ -120,6 +120,7 @@ pub async fn start_watcher(
 }
 
 
+#[allow(clippy::too_many_arguments)]
 fn handle_event(
     event: Event,
     tx_to_studio: &StudioOutbox,

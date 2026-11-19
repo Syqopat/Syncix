@@ -78,6 +78,7 @@ pub(crate) fn handle_instance_file(
 }
 
 /// The file describes an object the model knows: its properties and its name are applied.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn update_instance_file(
     path: &Path,
     content: &str,
@@ -215,6 +216,7 @@ pub(crate) fn repair_data_file(
 
 /// A data file written by hand becomes a real object: a fresh identity, the class from the
 /// file's name, the parent from its folder, and the identity written back into the file.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn create_from_file(
     path: &Path,
     content: &str,
