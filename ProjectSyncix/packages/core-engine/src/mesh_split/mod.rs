@@ -5,6 +5,7 @@
 //! A port of Poligoneer: .glb, .gltf and .obj are cut here; .fbx, and any file this code
 //! cannot read, goes to Blender when Blender is installed.
 
+mod bytes;
 mod gltf;
 mod obj;
 mod partition;

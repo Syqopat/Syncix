@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
-use super::gltf::smooth_normals;
+use super::bytes::smooth_normals;
 use super::partition::{plan_pieces, triangles_in};
 use super::MeshReport;
 
