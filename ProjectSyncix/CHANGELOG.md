@@ -23,6 +23,14 @@ versions follow [Semantic Versioning](https://semver.org/).
   A model over that is cut into as few solid pieces as fit before it is uploaded,
   with UVs, materials, the rig and seamless normals kept. `syncix mesh split` does
   only the cut: `.glb`, `.gltf` and `.obj` without Blender, `.fbx` with it.
+- **Made for AI agents.** `syncix mcp` serves the place to Claude Code, Cursor and other
+  agents as MCP tools. New commands, all with `--json`: `syncix run` runs Luau in Studio
+  and returns what it printed and returned; `syncix play` runs a playtest for a set time
+  and returns the game's output and errors; `syncix output` reads the Output window;
+  `syncix selection` says what is selected; `syncix describe` lists a class's properties
+  with their exact types; `syncix watch` follows every change; `syncix apply` makes many
+  edits from one plan, checked first. `status`, `tree`, `ls`, `find` and `props` take
+  `--json` too. A new project gets an `AGENTS.md`.
 
 ### Fixed
 
@@ -36,6 +44,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   alone, so git showed the whole tree as modified and a freshly started core copied each
   file to the trash as an offline edit. A file that differs only in its timestamp is now
   left alone.
+- **`syncix set` guessed the type from the value in the model.** A property that held
+  nothing yet, such as a new TextLabel's `Size`, was sent as text, and an unset
+  `CustomPhysicalProperties` was taken for a reference. The type now comes from Roblox's
+  API table when the model has no value to go by.
 
 ## [0.1.8] - 2026-10-25
 

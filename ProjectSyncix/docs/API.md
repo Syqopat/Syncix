@@ -156,6 +156,65 @@ curl -s -X POST -H "X-Syncix-Token: $TOKEN" -H "Content-Type: application/json" 
      "http://127.0.0.1:$PORT/commands"
 ```
 
+## For scripts and AI agents
+
+| Command | What it does |
+|---|---|
+| `syncix run "<luau>"`, `--file f.luau`, `-` (stdin) | Runs the code in Studio's edit session as one undo step. Prints what it printed (`print`, `warn`) and `=> value` for each returned value. Errors give the code's own line numbers. `--timeout` seconds, default 30. |
+| `syncix play [--for 10] [--mode run\|play]` | Starts a playtest, ends it after the time given and prints every line the game wrote, errors and warnings included. `run` is the server alone, `play` adds a player. |
+| `syncix output [--limit 50] [--errors]` | The latest lines of the Output window. |
+| `syncix selection` | What is selected in Studio, with each object's id. |
+| `syncix describe <class> [property]` | Every property Syncix syncs on the class, with its Roblox type, the class that declares it and, for common enums, the items. No core needed. |
+| `syncix watch` | Every change, from Studio or from the disk, as it happens. |
+| `syncix apply <plan.json \| -> [--dry-run]` | Many edits from one file. Every step is checked before the first is sent, then they run in order and stop at the first failure, saying what was already applied. |
+
+`--json` gives JSON for `status`, `tree`, `ls`, `find`, `props` and the commands above;
+a failure is `{"ok": false, "error": "..."}` with exit code 1. In `tree --json` each row
+has `id`, `name`, `class`, `parent` and `path`.
+
+A plan is a list of steps (or `{"ops": [...]}`):
+
+```json
+[
+  { "op": "new", "class": "Part", "name": "Box", "parent": "Workspace",
+    "properties": { "Size": [4, 1, 2], "Anchored": true, "Material": "Neon" } },
+  { "op": "set", "target": "Workspace.Box", "property": "Color", "value": "Really red" },
+  { "op": "rename", "target": "Workspace.Box", "name": "Crate" },
+  { "op": "mv", "target": "Workspace.Crate", "parent": "ReplicatedStorage" },
+  { "op": "attr", "target": "ReplicatedStorage.Crate", "name": "Hp", "value": 100 },
+  { "op": "tags", "target": "ReplicatedStorage.Crate", "tags": ["Breakable"] },
+  { "op": "rm", "target": "Workspace.Old" }
+]
+```
+
+### MCP
+
+`syncix mcp` is an MCP server on stdin/stdout. Run it in the project folder, or set
+`SYNCIX_PORT`. For Claude Code:
+
+```bash
+claude mcp add syncix -- syncix mcp
+```
+
+Its tools are `status`, `tree`, `children`, `find`, `props`, `describe`, `selection`,
+`new`, `set`, `rename`, `move`, `delete`, `apply`, `run_luau`, `playtest`, `output`,
+`import` and `plugin_call`. Each runs the CLI command and returns what it printed.
+`import` never uploads: for media it only says what would go to Roblox.
+
+`syncix agents` prints a guide for AI agents; `syncix init` saves it as `AGENTS.md`
+(an existing one is kept) and `syncix agents --write` replaces it.
+
+### Change feed
+
+`GET /events` without `since` answers `{"latest": n}`. `GET /events?since=n&wait=25`
+answers the changes after `n`, waiting up to `wait` seconds (at most 60) for the first:
+`{"latest": n, "events": [{"seq": n, "event": {"event_type": ..., "data": ...}}]}`.
+The last thousand are kept.
+
+The Syncix plugin answers `syncix.run`, `syncix.play`, `syncix.output`,
+`syncix.selection` and `syncix.insert_asset` through the plugin bridge itself. These ids
+are reserved and are not listed.
+
 ## Importing files
 
 `syncix import <path> [parent]` takes any of these. `parent` is a name or an id and
@@ -188,7 +247,7 @@ what it would upload. It needs:
 Roblox moderates images, sounds and videos; until it has, only their owner sees them.
 
 The Syncix plugin puts an uploaded image or model in place itself, through the plugin
-bridge under the id `syncix.insert_asset`. That id is reserved and is not listed.
+bridge under the id `syncix.insert_asset`.
 
 ### Cutting a model
 

@@ -30,6 +30,10 @@ sides in the same state.
   data (`.json`, `.toml`, `.csv`) and text. Images, sounds, videos and 3D models
   (`.fbx`, `.glb`, `.gltf`, `.obj`) are uploaded to Roblox with your Open Cloud key and
   put in place, after you confirm.
+- **Built for AI agents.** `syncix mcp` gives Claude Code, Cursor and other agents the
+  place as tools: read the tree, check a class's property types, edit, run Luau in
+  Studio, playtest and read the Output, all with JSON results. `syncix init` writes an
+  `AGENTS.md` that tells an agent how to work with the place.
 - **High-poly models just work.** Roblox refuses a mesh over 20,000 triangles. Syncix
   cuts it into as few solid pieces as fit, keeping UVs, materials and the rig, and the
   pieces land exactly where the original was. `syncix mesh split` does only the cut.
@@ -107,6 +111,15 @@ syncix mesh split <model> [-o file] [--limit n]
                               cut a model under 20,000 triangles a piece
 syncix upload                 show what would be published (does nothing)
 syncix upload --confirm       actually publish to Roblox
+
+syncix run "<luau>"           run Luau in Studio, print what it printed and returned
+syncix play [--for s]         playtest, then print the game's output and errors
+syncix output [--errors]      the latest lines of Studio's Output window
+syncix selection              what is selected in Studio
+syncix describe <class>       properties with their exact types
+syncix watch                  every change as it happens
+syncix apply <plan.json>      many edits from one file (--dry-run first)
+syncix mcp                    all of it as MCP tools for an AI agent
 
 syncix tree [target]          show the tree
 syncix ls [target]            list a node's children
