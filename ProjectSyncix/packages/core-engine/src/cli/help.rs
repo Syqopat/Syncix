@@ -39,6 +39,20 @@ pub(crate) fn print_help() {
     syncix plugin call <id> '<json>' [--timeout s]
                                   call one and print its result as JSON (default 30 s)
 
+  Studio (for scripts and AI agents)
+    syncix run "<luau>" | --file f.luau | -   run Luau in the edit session; prints
+                                  what it printed and returned (--timeout s, default 30)
+    syncix play [--for s] [--mode run|play]  playtest, then print what the game printed
+    syncix output [--limit n] [--errors]     the latest lines of the Output window
+    syncix selection              what is selected in Studio
+    syncix describe <class> [property]       properties with their exact types
+    syncix watch                  every change as it happens (Ctrl+C to stop)
+    syncix apply <plan.json|-> [--dry-run]  many edits from one file, checked first
+    syncix mcp                    serve all of this to an AI agent over MCP (stdio)
+    syncix agents [--write]       the guide for AI agents (--write saves AGENTS.md)
+    --json                        JSON output for status, tree, ls, find, props and
+                                  the commands above
+
   Inspect
     syncix tree [target]          show the tree
     syncix ls [target]            list a node's children

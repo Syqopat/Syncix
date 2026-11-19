@@ -39,7 +39,41 @@ pub(crate) fn init_project() -> i32 {
         print_dim("  .gitignore updated (.syncix/)");
     }
 
+    write_agents_guide(&root_dir, false);
+
     print_dim("\nNext: open the folder in VS Code; the Syncix core starts automatically.");
+    0
+}
+
+const AGENTS_GUIDE: &str = include_str!("agents.md");
+
+/// AGENTS.md tells an AI agent opening the folder how to work with the place. An existing
+/// one is the project's own and is left alone unless `replace` is set.
+pub(crate) fn write_agents_guide(root_dir: &std::path::Path, replace: bool) -> bool {
+    let path = root_dir.join("AGENTS.md");
+    if path.exists() && !replace {
+        print_dim("  AGENTS.md exists; left as it is (syncix agents --write replaces it).");
+        return true;
+    }
+    match std::fs::write(&path, AGENTS_GUIDE) {
+        Ok(_) => {
+            print_ok(&format!("Wrote {}", path.display()));
+            true
+        }
+        Err(e) => {
+            report_error(&format!("Could not write AGENTS.md: {}", e));
+            false
+        }
+    }
+}
+
+/// `syncix agents`: prints the guide for AI agents; `--write` saves it as AGENTS.md.
+pub(crate) fn agents_guide(cli_args: &[String]) -> i32 {
+    if cli_args.iter().any(|a| a == "--write") {
+        let root_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        return if write_agents_guide(&root_dir, true) { 0 } else { 1 };
+    }
+    print!("{}", AGENTS_GUIDE);
     0
 }
 

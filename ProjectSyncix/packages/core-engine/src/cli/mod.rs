@@ -12,6 +12,7 @@
 
 use crate::project::{DEFAULT_PORT, PORT_SCAN_SPAN};
 
+mod agent;
 mod args;
 mod build;
 mod discovery;
@@ -23,6 +24,7 @@ mod import_asset;
 mod import_confirm;
 mod inspect;
 mod lifecycle;
+mod mcp;
 mod mesh;
 mod plugin;
 mod style;
@@ -79,7 +81,8 @@ const COMMAND_NAMES: &[&str] = &[
     "cat", "set", "attr", "new", "create", "mk", "rename", "rn", "rm", "del", "delete", "mv",
     "move", "upload", "sourcemap", "build", "import", "pull", "resync", "verify", "check", "tag",
     "tags", "bind", "config", "settings", "trash", "restore", "selftest", "init", "up", "start",
-    "down", "stop", "serve", "plugin", "mesh",
+    "down", "stop", "serve", "plugin", "mesh", "run", "play", "output", "selection", "describe",
+    "watch", "apply", "mcp", "agents",
 ];
 
 
@@ -115,6 +118,7 @@ const TRASH_VALUE_FLAGS: [&str; 3] = ["--in", "--class", "--since"];
 
 /// Handles the arguments. Returns None when the server mode should run.
 pub fn execute_run(cli_args: &[String]) -> Option<i32> {
+    let cli_args = &agent::take_json_flag(cli_args);
     let Some(command_name) = cli_args.first().map(|s| s.as_str()) else {
         return None; // no arguments -> server mode
     };
@@ -132,6 +136,12 @@ pub fn execute_run(cli_args: &[String]) -> Option<i32> {
         return Some(1);
     }
 
+    if agent::json_mode() {
+        if let Some(code) = agent::read_as_json(cli_args) {
+            return Some(code);
+        }
+    }
+
     let outcome = match command_name {
         "help" | "--help" | "-h" => {
             print_help();
@@ -144,6 +154,15 @@ pub fn execute_run(cli_args: &[String]) -> Option<i32> {
         "status" | "st" => status_info(),
         "plugin" => plugin::run(&cli_args[1..]),
         "mesh" => mesh::run(&cli_args[1..]),
+        "run" => agent::run(cli_args),
+        "play" => agent::play(cli_args),
+        "output" => agent::output(cli_args),
+        "selection" => agent::selection(),
+        "describe" => agent::describe(cli_args),
+        "watch" => agent::watch(),
+        "apply" => agent::apply(cli_args),
+        "mcp" => mcp::serve(),
+        "agents" => agents_guide(cli_args),
         "tree" => tree(arg(1)),
         "ls" | "list" => list_instances(arg(1)),
         "find" | "search" => match arg(1) {
