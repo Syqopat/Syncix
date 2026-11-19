@@ -1,8 +1,9 @@
+import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { ensureCliInstalled, ensurePluginInstalled } from '../core/install';
-import { ensureCoreRunning } from '../core/process';
+import { ensureCoreRunning, resolveCorePaths } from '../core/process';
 
 /**
  * Starts a new Syncix project in the open folder.
@@ -57,6 +58,8 @@ sync_dir = "${syncDir.trim()}"
         return;
     }
 
+    writeAgentsGuide(rootPath);
+
     // The project exists now; run the setup steps right away so the user
     // does not have to reload the window.
     ensurePluginInstalled(context);
@@ -70,4 +73,17 @@ sync_dir = "${syncDir.trim()}"
     vscode.window.showInformationMessage(
         'Syncix project created. Open Roblox Studio — the plugin is installed and the core is running.'
     );
+}
+
+/** AGENTS.md, from the core so the CLI and the editor write the same guide. An existing one is kept. */
+function writeAgentsGuide(rootPath: string) {
+    const target = path.join(rootPath, 'AGENTS.md');
+    const paths = resolveCorePaths();
+    if (fs.existsSync(target) || !paths) return;
+    try {
+        const guide = execFileSync(paths.exePath, ['agents'], { cwd: rootPath, encoding: 'utf8', timeout: 10_000 });
+        if (guide.trim()) fs.writeFileSync(target, guide);
+    } catch {
+        // The guide is a help, not a part of the project; a core too old to print it is no error.
+    }
 }
