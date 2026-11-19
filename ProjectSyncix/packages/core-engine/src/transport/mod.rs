@@ -10,7 +10,6 @@ pub(crate) use full_sync::*;
 pub(crate) use in_flight::*;
 pub(crate) use outbox::*;
 
-use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -77,23 +76,6 @@ pub enum EventType {
     PluginCall,
     /// Studio -> core: the answer, paired by request_id. Never reaches the model or the disk.
     PluginResult,
-}
-
-
-/// Interface (trait) of the transport layer.
-/// Why: this interface separates business logic (the core engine) from the transport
-/// (WebSocket/HTTP). The core only calls these functions and does not know what runs underneath.
-#[async_trait]
-pub trait Transport {
-    /// Starts the communication channel (e.g. starts listening on the WebSocket server).
-    async fn start(&self) -> Result<(), String>;
-
-    /// Sends a message to every connected client (Studio instance) (broadcast).
-    async fn broadcast(&self, payload: &Payload) -> Result<(), String>;
-
-    // Provides a channel (receiver) for listening to messages from clients.
-    // (A real implementation would use tokio::sync::mpsc::Receiver.)
-    // async fn receive(&self) -> Receiver<Payload>;
 }
 
 #[cfg(test)]
