@@ -116,7 +116,21 @@ pub async fn run(cli_args: Vec<String>) {
         place_clash_state: Arc::new(std::sync::Mutex::new(None)),
         job_stats: jobs.stats(),
         plugin_calls: Default::default(),
+        events: Default::default(),
     });
+    {
+        let events = app_state.events.clone();
+        let mut changes = app_state.tx_to_vscode.subscribe();
+        tokio::spawn(async move {
+            loop {
+                match changes.recv().await {
+                    Ok(text) => events.record(&text),
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(_) => break,
+                }
+            }
+        });
+    }
 
     // 2. Disk writer (debounced): triggered whenever the model changes; after a short quiet
     // period it writes the whole tree to disk as an exact copy of Studio's Explorer.

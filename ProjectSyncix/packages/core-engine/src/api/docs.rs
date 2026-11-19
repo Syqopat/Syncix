@@ -24,6 +24,7 @@ use crate::api::{auth, routes};
         routes::model::verify,
         routes::model::sourcemap,
         routes::model::export,
+        routes::events::after,
         routes::core::stop,
     ),
     tags(

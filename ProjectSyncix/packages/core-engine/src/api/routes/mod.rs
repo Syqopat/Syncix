@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod core;
+pub mod events;
 pub mod health;
 pub mod model;
 pub mod plugin;
@@ -38,6 +39,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/model/verify", get(model::verify))
         .route("/model/sourcemap", get(model::sourcemap))
         .route("/model/export", get(model::export))
+        .route("/events", get(events::after))
         .route("/core/stop", post(core::stop))
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),

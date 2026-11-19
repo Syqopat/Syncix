@@ -1,7 +1,9 @@
+mod event_log;
 mod full_sync;
 mod in_flight;
 mod outbox;
 mod plugin_calls;
+pub use event_log::EventLog;
 pub use plugin_calls::PluginCalls;
 
 pub(crate) use full_sync::*;

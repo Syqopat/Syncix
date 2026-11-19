@@ -33,6 +33,8 @@ pub struct AppState {
     pub job_stats: Arc<crate::scheduler::JobStats>,
     /// Calls to other Studio plugins waiting for their answer.
     pub plugin_calls: Arc<crate::transport::PluginCalls>,
+    /// Recent changes, numbered, for `syncix watch`.
+    pub events: Arc<crate::transport::EventLog>,
 }
 
 #[derive(Clone, Debug, serde::Serialize)]
