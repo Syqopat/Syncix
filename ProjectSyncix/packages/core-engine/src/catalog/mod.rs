@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-const TABLE: &str = include_str!("../../studio-plugin/src/Observer/PropertyTable.lua");
+const TABLE: &str = include_str!("../../../studio-plugin/src/Observer/PropertyTable.lua");
 
 struct ClassEntry {
     superclass: Option<&'static str>,
@@ -86,6 +86,80 @@ pub fn properties_of(class: &str) -> Option<Vec<&'static str>> {
     Some(out)
 }
 
+const TYPES: &str = include_str!("property_types.tsv");
+
+/// Exact Roblox type of each property in the table: "UDim2", "PhysicalProperties",
+/// "Enum.Material", "bool", or a class name for a reference.
+fn types() -> &'static HashMap<(&'static str, &'static str), &'static str> {
+    static TYPES_BY_NAME: OnceLock<HashMap<(&'static str, &'static str), &'static str>> = OnceLock::new();
+    TYPES_BY_NAME.get_or_init(|| {
+        TYPES
+            .lines()
+            .filter_map(|line| {
+                let mut fields = line.split('\t');
+                Some(((fields.next()?, fields.next()?), fields.next()?))
+            })
+            .collect()
+    })
+}
+
+/// The class and its superclasses by name, nearest first.
+fn lineage_names(class: &str) -> Vec<&'static str> {
+    let mut out = Vec::new();
+    let mut current = classes().get_key_value(class);
+    while let Some((name, entry)) = current {
+        out.push(*name);
+        if out.len() > 64 {
+            break;
+        }
+        current = entry.superclass.and_then(|s| classes().get_key_value(s));
+    }
+    out
+}
+
+/// The property's exact type, looked up through the superclasses. The name is matched
+/// regardless of case, as `syncix set` takes it.
+pub fn property_type(class: &str, property: &str) -> Option<&'static str> {
+    lineage_names(class).into_iter().find_map(|owner| {
+        classes()[owner]
+            .properties
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(property))
+            .and_then(|(name, _)| types().get(&(owner, *name)).copied())
+    })
+}
+
+/// One property of a class, for `syncix describe`.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct PropertyInfo {
+    pub name: &'static str,
+    #[serde(rename = "type")]
+    pub type_name: &'static str,
+    pub declared_by: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub items: Option<&'static [&'static str]>,
+}
+
+/// Every property of a class with its type and the class that declares it, the class's
+/// own first. None for a class the table does not know.
+pub fn describe(class: &str) -> Option<(Vec<&'static str>, Vec<PropertyInfo>)> {
+    let names = lineage_names(class);
+    if names.is_empty() {
+        return None;
+    }
+    let mut properties = Vec::new();
+    for owner in &names {
+        let mut own: Vec<&(&str, char)> = classes()[owner].properties.iter().collect();
+        own.sort_by_key(|(name, _)| *name);
+        for (name, _) in own {
+            let type_name = types().get(&(*owner, *name)).copied().unwrap_or("?");
+            let items = type_name.strip_prefix("Enum.").and_then(enum_items);
+            properties.push(PropertyInfo { name, type_name, declared_by: owner, items });
+        }
+    }
+    Some((names, properties))
+}
+
 /// Whether the table says the property holds an enum. An enum can come back from an
 /// import as its bare number, so a number in the model says nothing about what may be typed.
 pub fn is_enum_property(class: &str, property: &str) -> bool {
@@ -133,6 +207,20 @@ pub fn enum_items(enum_name: &str) -> Option<&'static [&'static str]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exact_types_come_through_the_superclasses() {
+        assert_eq!(property_type("Part", "CustomPhysicalProperties"), Some("PhysicalProperties"));
+        assert_eq!(property_type("TextLabel", "size"), Some("UDim2"));
+        assert_eq!(property_type("Part", "Material"), Some("Enum.Material"));
+        assert_eq!(property_type("Part", "Nope"), None);
+        let (lineage, properties) = describe("Part").unwrap();
+        assert_eq!(lineage[0], "Part");
+        assert!(lineage.contains(&"BasePart"));
+        let material = properties.iter().find(|p| p.name == "Material").unwrap();
+        assert_eq!(material.declared_by, "BasePart");
+        assert!(material.items.unwrap().contains(&"Neon"));
+    }
 
     #[test]
     fn the_embedded_table_is_read() {

@@ -243,3 +243,22 @@ fn other_targets_are_unchanged() {
         Ok(P::Vector3 { x: 0.0, y: 5.0, z: -60.0 })
     );
 }
+
+#[test]
+fn a_property_that_holds_nothing_yet_takes_its_type_from_the_api_table() {
+    use crate::model::PropertyValue as P;
+    use crate::values::value_for_class;
+    assert_eq!(
+        value_for_class(Some("TextLabel"), "Size", None, "1,0,1,0").unwrap(),
+        P::UDim2 { xs: 1.0, xo: 0.0, ys: 1.0, yo: 0.0 }
+    );
+    assert_eq!(
+        value_for_class(Some("Part"), "CustomPhysicalProperties", Some(&P::Ref(String::new())), "2.4,0.72,0.08,1.2,1.0").unwrap(),
+        P::PhysicalProperties { density: 2.4, friction: 0.72, elasticity: 0.08, friction_weight: 1.2, elasticity_weight: 1.0 }
+    );
+    assert!(value_for_class(Some("TextLabel"), "Size", None, "1,0,1").is_err());
+    assert_eq!(
+        value_for_class(Some("ObjectValue"), "Value", Some(&P::Ref(String::new())), "Workspace.Box").unwrap(),
+        P::Ref("Workspace.Box".to_string())
+    );
+}

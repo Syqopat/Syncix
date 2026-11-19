@@ -216,6 +216,17 @@ pub(crate) fn value_for_class(
     if let Some(value) = enum_from_text(current_value, typed)? {
         return Ok(value);
     }
+    // The model's value says what the property holds only once Studio has sent one. A
+    // property that holds nothing yet (a new TextLabel's Size) or holds an empty reference
+    // (CustomPhysicalProperties left at the material's) takes its type from the API table.
+    let blank = class_name
+        .and_then(|c| catalog::property_type(c, property))
+        .and_then(blank_of_type);
+    let current_value = match (current_value, &blank) {
+        (None, Some(b)) => Some(b),
+        (Some(model::PropertyValue::Ref(r)), Some(b)) if r.is_empty() && !matches!(b, model::PropertyValue::Ref(_)) => Some(b),
+        _ => current_value,
+    };
     let parsed = current_value
         .and_then(|current| coerce_to_existing_type(current, text_value))
         .unwrap_or_else(|| parse_property_value(text_value));
@@ -247,6 +258,36 @@ pub(crate) fn value_from_text(
     text_value: &str,
 ) -> Result<model::PropertyValue, String> {
     value_for_class(None, property, current_value, text_value)
+}
+
+/// An empty value of a Roblox type, to fit typed text to. None for types typed as they are.
+pub(crate) fn blank_of_type(type_name: &str) -> Option<model::PropertyValue> {
+    use model::PropertyValue as P;
+    Some(match type_name {
+        "bool" => P::Boolean(false),
+        "int" | "int64" | "float" | "double" => P::Number(0.0),
+        "string" => P::String(String::new()),
+        "Vector3" => P::Vector3 { x: 0.0, y: 0.0, z: 0.0 },
+        "Vector2" => P::Vector2 { x: 0.0, y: 0.0 },
+        "Color3" => P::Color3 { r: 0.0, g: 0.0, b: 0.0 },
+        "UDim" => P::UDim { scale: 0.0, offset: 0.0 },
+        "UDim2" => P::UDim2 { xs: 0.0, xo: 0.0, ys: 0.0, yo: 0.0 },
+        "CFrame" => P::CFrame { pos: [0.0; 3], rot: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] },
+        "NumberRange" => P::NumberRange { min: 0.0, max: 0.0 },
+        "Rect" => P::Rect { min: [0.0; 2], max: [0.0; 2] },
+        "BrickColor" => P::BrickColor(String::new()),
+        "Content" => P::Content(String::new()),
+        "NumberSequence" => P::NumberSequence(Vec::new()),
+        "ColorSequence" => P::ColorSequence(Vec::new()),
+        "PhysicalProperties" => P::PhysicalProperties {
+            density: 0.7,
+            friction: 0.3,
+            elasticity: 0.5,
+            friction_weight: 1.0,
+            elasticity_weight: 1.0,
+        },
+        _ => return None,
+    })
 }
 
 /// How a value of this type is typed, for the types whose text the general parser can

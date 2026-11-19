@@ -110,6 +110,7 @@ def type_code(member, class_name=""):
 
 
 classes = {}
+type_names = {}
 for cls in dump["Classes"]:
     if cls["Name"] in CLASS_BLOCKLIST:
         continue
@@ -125,6 +126,10 @@ for cls in dump["Classes"]:
         code = type_code(member, cls["Name"])
         if code:
             props[member["Name"]] = code
+            value_type = member.get("ValueType") or {}
+            type_names[(cls["Name"], member["Name"])] = (
+                "Enum." + value_type["Name"] if value_type.get("Category") == "Enum" else value_type.get("Name", "?")
+            )
 
     # Classes without properties are written too, because the inheritance chain
     # passes through them. Part's superclass is FormFactorPart, which has no
@@ -167,3 +172,9 @@ io.open(target, "w", encoding="utf-8").write(output)
 print("classes: %d" % len(classes))
 print("properties: %d" % sum(len(p) for _, p in classes.values()))
 print("file: %.0f KB" % (os.path.getsize(target) / 1024.0))
+
+# The same properties with their exact Roblox type, for the core: the CLI turns typed text
+# into a UDim2 or a PhysicalProperties even when the property holds nothing yet.
+types_target = os.path.join(ROOT, "packages", "core-engine", "src", "catalog", "property_types.tsv")
+type_rows = ["%s\t%s\t%s" % (c, p, t) for (c, p), t in sorted(type_names.items())]
+io.open(types_target, "w", encoding="utf-8", newline="\n").write("\n".join(type_rows) + "\n")
