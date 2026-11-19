@@ -71,12 +71,6 @@ impl InstanceNode {
             tags: Vec::new(),
         }
     }
-
-    pub fn add_child(&mut self, child_id: Uuid) {
-        if !self.children.contains(&child_id) {
-            self.children.push(child_id);
-        }
-    }
 }
 
 impl Default for InstanceNode {
