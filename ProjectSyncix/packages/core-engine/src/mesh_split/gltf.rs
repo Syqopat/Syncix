@@ -146,7 +146,7 @@ impl Document {
         if a.json["componentType"].as_u64() != Some(FLOAT) || a.element != 12 {
             return Err("Vertex positions are not stored as floats.".to_string());
         }
-        Ok(a.data.chunks_exact(12).map(|c| [f32_at(c, 0), f32_at(c, 4), f32_at(c, 8)]).collect())
+        Ok(a.data.as_chunks::<12>().0.iter().map(|c| [f32_at(c, 0), f32_at(c, 4), f32_at(c, 8)]).collect())
     }
 
     fn indices(&self, primitive: &Value, vertex_count: usize) -> Result<Vec<u32>, String> {
@@ -201,7 +201,7 @@ impl Document {
             let position = primitive["attributes"]["POSITION"].as_u64().ok_or(format!("{} has no positions.", name))?;
             let points = self.positions(position)?;
             let indices = self.indices(primitive, points.len())?;
-            for t in indices.chunks_exact(3) {
+            for t in indices.as_chunks::<3>().0 {
                 let corners = [t[0], t[1], t[2]];
                 let mut centroid = [0.0f32; 3];
                 for c in corners {
@@ -399,8 +399,8 @@ impl Document {
         let mut kept_meshes = Vec::new();
         for node in self.json["nodes"].as_array().cloned().unwrap_or_default() {
             if let Some(mesh) = node["mesh"].as_u64() {
-                if !mesh_map.contains_key(&mesh) {
-                    mesh_map.insert(mesh, kept_meshes.len() as u64);
+                if let std::collections::hash_map::Entry::Vacant(e) = mesh_map.entry(mesh) {
+                    e.insert(kept_meshes.len() as u64);
                     kept_meshes.push(meshes[mesh as usize].clone());
                 }
             }

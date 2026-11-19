@@ -26,7 +26,7 @@ fn grid_glb(path: &Path, cells: usize, skinned: bool) {
     let mut add = |bytes: Vec<u8>| {
         let offset = bin.len();
         bin.extend(bytes);
-        while bin.len() % 4 != 0 {
+        while !bin.len().is_multiple_of(4) {
             bin.push(0);
         }
         views.push(json!({ "buffer": 0, "byteOffset": offset, "byteLength": bin.len() - offset }));
@@ -52,7 +52,7 @@ fn grid_glb(path: &Path, cells: usize, skinned: bool) {
     });
     if skinned {
         let joints_view = add(vec![0u8; vertices * 4]);
-        let weights_view = add(floats(&vec![1.0, 0.0, 0.0, 0.0].repeat(vertices)));
+        let weights_view = add(floats(&[1.0, 0.0, 0.0, 0.0].repeat(vertices)));
         let identity: Vec<f32> = vec![1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
         let ibm_view = add(floats(&identity));
         accessors.push(json!({ "bufferView": joints_view, "componentType": 5121, "count": vertices, "type": "VEC4" }));
@@ -73,7 +73,7 @@ fn grid_glb(path: &Path, cells: usize, skinned: bool) {
     doc["buffers"] = json!([{ "byteLength": bin.len() }]);
 
     let mut text = serde_json::to_vec(&doc).unwrap();
-    while text.len() % 4 != 0 {
+    while !text.len().is_multiple_of(4) {
         text.push(b' ');
     }
     let total = 12 + 8 + text.len() + 8 + bin.len();

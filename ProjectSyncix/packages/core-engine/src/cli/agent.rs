@@ -348,7 +348,7 @@ pub(crate) fn describe(cli_args: &[String]) -> i32 {
     let Some(typed) = rest.first() else { return fail("Usage: syncix describe <Class> [property]") };
     let Some(class) = crate::catalog::class_named(typed) else {
         let hint = crate::suggest::hint(typed, crate::catalog::class_names()).unwrap_or_default();
-        return fail(&format!("Syncix does not know a class called {}. {}", typed, hint).trim().to_string());
+        return fail(format!("Syncix does not know a class called {}. {}", typed, hint).trim());
     };
     let (lineage, mut properties) = crate::catalog::describe(class).unwrap_or_default();
     if let Some(wanted) = rest.get(1) {

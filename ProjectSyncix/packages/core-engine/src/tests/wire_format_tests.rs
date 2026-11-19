@@ -1,14 +1,11 @@
 //! wire format tests.
 
-use crate::model::InstanceNode;
-use crate::transport::{EventType, Payload};
 use crate::values::*;
-use crate::{model, transport};
+use crate::model;
 
 #[allow(unused_imports)]
 use crate::runtime::resend_payloads;
 
-use super::*;
 use model::{ColorKeypoint, NumberKeypoint, PropertyValue as P};
 
 /// A type has only really been carried once it can be both written and read.

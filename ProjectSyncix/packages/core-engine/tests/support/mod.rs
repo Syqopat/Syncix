@@ -249,7 +249,7 @@ pub fn strip_colour(text: &str) -> String {
             out.push(ch);
             continue;
         }
-        while let Some(next) = chars.next() {
+        for next in chars.by_ref() {
             if next == 'm' {
                 break;
             }

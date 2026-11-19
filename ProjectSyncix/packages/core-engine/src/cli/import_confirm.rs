@@ -65,7 +65,7 @@ fn patience_for(count: usize) -> Duration {
     grown.min(Duration::from_secs(60))
 }
 
-fn wait_for<'a>(port: u16, sent: &'a [Sent], patience: Duration) -> Vec<&'a Sent> {
+fn wait_for(port: u16, sent: &[Sent], patience: Duration) -> Vec<&Sent> {
     let started = Instant::now();
     loop {
         let present = ids_in_tree(port);

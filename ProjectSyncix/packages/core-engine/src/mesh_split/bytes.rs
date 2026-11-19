@@ -48,7 +48,7 @@ pub(super) fn push(json: &mut Value, key: &str, value: Value) -> usize {
 }
 
 pub(super) fn pad(bytes: &mut Vec<u8>, with: u8) {
-    while bytes.len() % 4 != 0 {
+    while !bytes.len().is_multiple_of(4) {
         bytes.push(with);
     }
 }
