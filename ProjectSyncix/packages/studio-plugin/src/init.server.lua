@@ -77,6 +77,10 @@ end
 -- the HTTP check ran before it: during Play the client session
 -- kept printing the "Allow HTTP Requests" warning.
 if not RunService:IsEdit() then
+    -- The one job here: a test `syncix play` started is ended by its server when time is up.
+    if RunService:IsServer() then
+        require(script.Execution.StudioTools).ServeTest()
+    end
     return
 end
 

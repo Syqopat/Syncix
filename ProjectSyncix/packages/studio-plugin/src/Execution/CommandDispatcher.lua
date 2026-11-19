@@ -7,6 +7,7 @@ local ChangeHistoryService = game:GetService("ChangeHistoryService")
 local SyncConfig = require(script.Parent.Parent.Core.SyncConfig)
 local PluginBridge = require(script.Parent.PluginBridge)
 local AssetInsert = require(script.Parent.AssetInsert)
+local StudioTools = require(script.Parent.StudioTools)
 
 local CommandDispatcher = {}
 CommandDispatcher.__index = CommandDispatcher
@@ -147,12 +148,23 @@ function CommandDispatcher:_AnswerPluginCall(data: any)
         if not SyncConfig.ApplyToStudio() then
             answer = PluginBridge.Refuse(data, "This project's sync mode does not let the core change Studio.")
         else
+            local cache = self.patchExecutor.cache
             answer = PluginBridge.Handle(data, {
                 [AssetInsert.ID] = function(input)
                     return AssetInsert.Run(input, function(id)
-                        return self.patchExecutor.cache:GetInstance(id)
+                        return cache:GetInstance(id)
                     end)
                 end,
+                [StudioTools.RUN] = function(input)
+                    return StudioTools.Run(input, PluginBridge.Folder())
+                end,
+                [StudioTools.OUTPUT] = StudioTools.Output,
+                [StudioTools.SELECTION] = function()
+                    return StudioTools.Selection(function(object)
+                        return cache:GetUuid(object)
+                    end)
+                end,
+                [StudioTools.PLAY] = StudioTools.Play,
             })
         end
         self.connectionManager:Send({ version = "v1", event_type = "PLUGIN_RESULT", data = answer })
