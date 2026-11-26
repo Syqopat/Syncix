@@ -63,6 +63,21 @@ use uuid::Uuid;
 // ---------------------------------------------------------------------------
 
 
+/// How long a file written by something else is left for the watcher to take in.
+const FRESH_FILE: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// A file the core did not write, changed in the last few seconds: a new script the
+/// watcher has not taken in yet. Written while Studio sent a batch, it was not in the model
+/// when the writer ran and was removed as an extra, so it never reached Studio.
+pub(crate) fn is_fresh_from_outside(path: &Path) -> bool {
+    let recent = fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.elapsed().ok())
+        .is_some_and(|age| age < FRESH_FILE);
+    recent && fs::read_to_string(path).is_ok_and(|content| !is_own_write(path, &content))
+}
+
 /// `allow_removal`: until it is certain that the model reflects Studio's real tree
 /// (until a FULL_SYNC has completed in this session) NO file is removed from disk.
 /// Otherwise an empty model would mean "everything on disk is extra": opening the
@@ -105,7 +120,7 @@ pub fn write_full_tree(dm: &DataModel, sync_dir: &str, ignore: &[String], allow_
         if is_ignored(path, sync_dir, ignore) {
             continue;
         }
-        if !allow_removal {
+        if !allow_removal || is_fresh_from_outside(path) {
             kept += 1;
             continue;
         }

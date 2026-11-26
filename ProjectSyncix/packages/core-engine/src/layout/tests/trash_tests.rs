@@ -41,11 +41,35 @@ let sync = root_dir.join("src");
 let s = sync.to_str().unwrap();
 let extra = sync.join("Deleted.server.lua");
 fs::write(&extra, "-- no longer in Studio").unwrap();
+age(&extra);
 
 write_full_tree(&DataModel::new(), s, &[], true);
 
 assert!(!extra.exists(), "a file missing from the authoritative model must be removed");
 assert_eq!(trash_runs(s).len(), 1, "the removed file must be in the trash");
+}
+
+fn age(path: &std::path::Path) {
+let past = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+fs::File::options().write(true).open(path).unwrap().set_modified(past).unwrap();
+}
+
+/// From a real incident: a script written while Studio sent a batch of changes was not in
+/// the model yet when the writer ran, and was removed before the watcher took it in.
+#[test]
+fn a_file_just_written_by_someone_else_is_left_for_the_watcher() {
+let root_dir = scratch_root("fresh-outside");
+let sync = root_dir.join("src");
+let s = sync.to_str().unwrap();
+let fresh = sync.join("ConveyorBelts.server.lua");
+fs::write(&fresh, "print('belts')").unwrap();
+
+write_full_tree(&DataModel::new(), s, &[], true);
+assert!(fresh.exists(), "a new file must be left for the watcher");
+
+age(&fresh);
+write_full_tree(&DataModel::new(), s, &[], true);
+assert!(!fresh.exists(), "once old, a file the model does not have is an extra again");
 }
 
 /// The point: when the reconciler deletes a file, its content must not be lost.
