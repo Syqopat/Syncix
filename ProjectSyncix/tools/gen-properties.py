@@ -51,11 +51,10 @@ CLASS_BLOCKLIST = {
 PROPERTY_BLOCKLIST = {
     "Parent", "Name", "ClassName",
     "Archivable", "RobloxLocked",
-    "AssemblyLinearVelocity", "AssemblyAngularVelocity",
     "Velocity", "RotVelocity",
     "CenterOfMass", "AssemblyCenterOfMass", "AssemblyMass", "Mass",
     "ResizeIncrement", "ResizeableFaces",
-    "Source",
+    "Source", "RuntimeSource",
     "Contents",
 }
 
@@ -81,12 +80,17 @@ def type_code(member, class_name=""):
     if "ReadOnly" in tags and not carried_read_only:
         return None
 
+    # A plugin may read and write what is open to scripts and what is open to plugins
+    # (PluginSecurity). Leaving the plugin-only ones out lost MaterialVariant's texture maps
+    # and BaseMaterial: Studio had them, the disk never did.
     security = member.get("Security")
+    reachable = {"None", "PluginSecurity"}
     if isinstance(security, dict):
-        write_only_block = security.get("Read") == "None" and security.get("Write") != "None"
-        if security.get("Read") != "None" or (write_only_block and not carried_read_only):
+        if security.get("Read") not in reachable:
             return None
-    elif security not in (None, "None"):
+        if security.get("Write") not in reachable and not carried_read_only:
+            return None
+    elif security not in (None, "None", "PluginSecurity"):
         return None
 
     if name in PROPERTY_BLOCKLIST:

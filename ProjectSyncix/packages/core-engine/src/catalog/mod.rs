@@ -209,6 +209,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn properties_only_a_plugin_may_touch_are_carried() {
+        assert_eq!(property_type("MaterialVariant", "ColorMap"), Some("Content"));
+        assert_eq!(property_type("MaterialVariant", "BaseMaterial"), Some("Enum.Material"));
+        assert_eq!(property_type("SurfaceAppearance", "NormalMap"), Some("Content"));
+        assert_eq!(property_type("Part", "AssemblyLinearVelocity"), Some("Vector3"));
+        assert_eq!(property_type("Script", "RuntimeSource"), None);
+    }
+
+    #[test]
     fn exact_types_come_through_the_superclasses() {
         assert_eq!(property_type("Part", "CustomPhysicalProperties"), Some("PhysicalProperties"));
         assert_eq!(property_type("TextLabel", "size"), Some("UDim2"));

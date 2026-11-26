@@ -295,6 +295,8 @@ end
 
 
 -- Serialises every watched property of an instance (property name -> value). nil when empty.
+local STILL_WHEN_ZERO = { AssemblyLinearVelocity = true, AssemblyAngularVelocity = true }
+
 function PatchBuilder:SerializeProperties(instance: Instance): any
     -- LocalizationTable has NO property called "Contents"; the first attempt assumed
     -- so and Studio said "Contents is not a valid member".
@@ -317,6 +319,11 @@ function PatchBuilder:SerializeProperties(instance: Instance): any
     local count = 0
     for fieldName in pairs(list) do
         local ok, val = pcall(function() return (instance :: any)[fieldName] end)
+        -- A part at rest is not written: every part file would carry a zero velocity.
+        -- A conveyor's anchored part keeps the speed it was given.
+        if ok and STILL_WHEN_ZERO[fieldName] and typeof(val) == "Vector3" and val.Magnitude < 1e-6 then
+            ok = false
+        end
         if ok then
             local sv = self:SerializeValue(val)
             if sv ~= nil then
