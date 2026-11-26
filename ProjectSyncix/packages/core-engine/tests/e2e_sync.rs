@@ -289,3 +289,42 @@ fn deleting_an_only_child_in_studio_does_not_bring_it_back() {
     assert!(!seen.contains("Main"), "the deleted script came back: {}", seen);
     assert!(!core.sync_dir().join("ServerScriptService").join("Main.server.lua").exists());
 }
+
+/// From a real incident: Studio puts the place back after a Run test with new objects that
+/// carry the old identities. The plugin reports the old ones removed, then the copies created
+/// under the same identities; the copies must end up on disk.
+#[test]
+fn an_object_removed_and_created_again_under_its_identity_stays_on_disk() {
+    let core = TestCore::start("recreate-same-id", "");
+    let service = uuid::Uuid::new_v4().to_string();
+    let folder = uuid::Uuid::new_v4().to_string();
+    let script = uuid::Uuid::new_v4().to_string();
+    let folder_node = serde_json::json!({ "syncix_id": folder, "class_name": "Folder", "name": "Map", "parent": service });
+    let script_node = serde_json::json!({ "syncix_id": script, "class_name": "Script", "name": "Spin", "parent": folder, "source": "print('spin')" });
+    core.push(
+        "FULL_SYNC",
+        serde_json::json!({
+            "place_key": "test-place", "place_name": "Test Place", "place_id": "0",
+            "instances": [
+                { "syncix_id": service, "class_name": "ServerScriptService", "name": "ServerScriptService", "parent": null },
+                folder_node, script_node
+            ]
+        }),
+    );
+    core.wait_for_file("ServerScriptService/Map/Spin.server.lua").expect("written");
+    std::thread::sleep(Duration::from_millis(800));
+
+    core.push(
+        "COMPOSITE_UPDATE",
+        serde_json::json!({ "patches": [
+            { "event_type": "DESTROY", "data": { "syncix_id": script } },
+            { "event_type": "DESTROY", "data": { "syncix_id": folder } },
+            { "event_type": "CREATE", "data": folder_node },
+            { "event_type": "CREATE", "data": script_node },
+        ] }),
+    );
+    std::thread::sleep(Duration::from_millis(2500));
+    let spin = core.sync_dir().join("ServerScriptService").join("Map").join("Spin.server.lua");
+    assert!(spin.exists(), "the object created again under its identity was lost");
+    assert_eq!(std::fs::read_to_string(spin).unwrap(), "print('spin')");
+}

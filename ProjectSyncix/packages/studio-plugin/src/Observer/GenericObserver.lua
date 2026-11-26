@@ -99,6 +99,34 @@ function GenericObserver:OnStart(container)
     end
 end
 
+--- The identity of every object observed now, services included: what the core's model
+--- should hold, for `syncix verify`.
+function GenericObserver:Census(): { string }
+    local ids = {}
+    for _, service in ipairs(Services.List()) do
+        local serviceId = service:GetAttribute("__syncix_id")
+        if serviceId then
+            table.insert(ids, serviceId)
+        end
+    end
+    for instance, uuid in pairs(self.idOf) do
+        if instance:IsDescendantOf(game) then
+            table.insert(ids, uuid)
+        end
+    end
+    return ids
+end
+
+--- Takes on every object of the synced services that is not observed yet, without
+--- announcing them: the caller sends the whole tree.
+function GenericObserver:CatchUp()
+    for _, service in ipairs(Services.List()) do
+        for _, descendant in ipairs(service:GetDescendants()) do
+            self:HandleInstanceAdded(descendant, true)
+        end
+    end
+end
+
 function GenericObserver:HandleInstanceAdded(instance: Instance, isBootstrap: boolean)
     if RunService:IsRunning() then return end
     if instance:IsA("Terrain") or instance:IsA("Camera") then return end
@@ -137,14 +165,20 @@ function GenericObserver:HandleInstanceAdded(instance: Instance, isBootstrap: bo
     if not uuid then
         uuid = HttpService:GenerateGUID(false)
         instance:SetAttribute("__syncix_id", uuid)
-        
-        if not isBootstrap then
-            local createPatch = self.patchBuilder:BuildLifecyclePatch(uuid, instance, "CREATE")
-            if self.activityLog then
-                self.activityLog:Outbound("create", instance.Name, nil, instance.ClassName, uuid)
-            end
-            self.batchQueue:Enqueue(createPatch)
+    end
+
+    -- An object that keeps an identity it arrived with is announced too. Studio puts the
+    -- place back after a Run test with new objects carrying the old identities, undo
+    -- brings a deleted object back, and a model can be inserted with identities in it.
+    -- Their removal had been sent, and nothing told the core they were back: the disk
+    -- lost the whole subtree while Studio still had it. The core takes a known identity
+    -- as an update.
+    if not isBootstrap then
+        local createPatch = self.patchBuilder:BuildLifecyclePatch(uuid, instance, "CREATE")
+        if self.activityLog then
+            self.activityLog:Outbound("create", instance.Name, nil, instance.ClassName, uuid)
         end
+        self.batchQueue:Enqueue(createPatch)
     end
     
     self.cache:CacheInstance(uuid, instance)
@@ -326,7 +360,12 @@ function GenericObserver:HandleInstanceDestroyed(instance: Instance, uuid: strin
     self.subKey[instance] = nil
     self.idFlips[instance] = nil
 
-    if self.commandDispatcher and self.commandDispatcher:IsLocked() then
+    -- The identity has already gone on to another live object (Studio's copy, put back
+    -- after a Run test, can arrive before the original leaves): nothing was removed.
+    local holder = self.cache:GetInstance(uuid)
+    local livesOn = holder ~= nil and holder ~= instance and holder:IsDescendantOf(game)
+
+    if livesOn or (self.commandDispatcher and self.commandDispatcher:IsLocked()) then
         self.subscriptions:UnsubscribeAll(subKey)
         return
     end

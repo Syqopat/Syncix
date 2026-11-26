@@ -59,8 +59,31 @@ local function startSyncix()
     container:StartAll()
 
     local batchQueue = container:Get("BatchQueue")
+    local observer = container:Get("GenericObserver")
+    local patchBuilder = container:Get("PatchBuilder")
+    local connectionManager = container:Get("ConnectionManager")
+    local wasRunning = RunService:IsRunning()
+    local settling = false
     RunService.Heartbeat:Connect(function()
-        batchQueue:Flush()
+        -- A Run test plays in this session: Studio swaps the place's objects when it starts
+        -- and puts them back as new objects carrying the old identities when it ends. What
+        -- that looks like (every object removed) is held while the test runs and dropped
+        -- after it; the copies are taken on and the whole tree goes to the core once.
+        local running = RunService:IsRunning()
+        if wasRunning and not running then
+            settling = true
+            task.delay(0.5, function()
+                batchQueue:Clear()
+                observer:CatchUp()
+                connectionManager:Send(patchBuilder:BuildFullTreeSnapshot())
+                settling = false
+                print("[Syncix] The test ended; the tree was resent.")
+            end)
+        end
+        wasRunning = running
+        if not running and not settling then
+            batchQueue:Flush()
+        end
     end)
 
     print("[Syncix] All services started and wired up.")

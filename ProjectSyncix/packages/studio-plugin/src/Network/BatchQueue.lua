@@ -134,6 +134,12 @@ end
 
 -- Forwards the queue to ConnectionManager as one "CompositePatch". Patches of a property
 -- sent less than HOT_INTERVAL ago stay in the queue for a later flush.
+--- Drops everything waiting: the caller sends the whole tree instead.
+function BatchQueue:Clear()
+    self.queue = {}
+    self.propIndex = {}
+end
+
 function BatchQueue:Flush()
     if #self.queue == 0 then return end
     local now = os.clock()
