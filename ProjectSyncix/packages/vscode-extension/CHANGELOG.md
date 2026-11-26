@@ -48,6 +48,24 @@ versions follow [Semantic Versioning](https://semver.org/).
   nothing yet, such as a new TextLabel's `Size`, was sent as text, and an unset
   `CustomPhysicalProperties` was taken for a reference. The type now comes from Roblox's
   API table when the model has no value to go by.
+- **Textures of a MaterialVariant never reached the disk.** Properties only plugins may
+  touch were left out: `ColorMap`, `NormalMap`, `RoughnessMap`, `MetalnessMap` and
+  `BaseMaterial` of a MaterialVariant, SurfaceAppearance's maps, `RenderFidelity`,
+  `CollisionFidelity`, `StreamingEnabled` and others. A place rebuilt from disk lost them.
+- **A conveyor lost its speed.** `AssemblyLinearVelocity` and `AssemblyAngularVelocity`
+  of a part are kept now; a part at rest writes none.
+- **`Beam.Texture` was refused** with "ContentId expected, got Content". An asset
+  reference is written as text or as a Content, whichever the property takes.
+- **A Run test, or a folder deleted and made again, could wipe a subtree from disk.**
+  Studio puts the place back after a Run test as new objects with the old identities;
+  Syncix reported the old ones removed and nothing of the copies, so the disk lost what
+  Studio still had. Such objects are announced now, a test sends nothing while it runs
+  and the whole tree once after it, and undo of a delete reaches the disk too.
+- **`syncix verify` said "consistent" while the disk was missing objects.** With Studio
+  connected it now compares the model with what Studio has and names the difference.
+- **A script saved while Studio sent changes was deleted.** The writer took it for an
+  extra before the watcher had read it. A file the core did not write is left alone for
+  ten seconds after it changes.
 
 ## [0.1.8] - 2026-10-25
 
