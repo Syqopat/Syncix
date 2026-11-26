@@ -10,6 +10,18 @@ local Names = require(script.Parent.Names)
 local colorFromText = Colour.colorFromText
 local isColor3Property = Colour.isColor3Property
 local decodeContent = Decode.decodeContent
+
+--- An asset reference, as the property takes it. Older properties (Beam.Texture,
+--- MeshPart.TextureID) take text and refuse a Content ("ContentId expected, got Content");
+--- newer ones take only a Content. Text is tried first, then a Content.
+local function writeAsset(instance: Instance, propName: string, uri: string)
+    local asText = pcall(function()
+        (instance :: any)[propName] = uri
+    end)
+    if not asText then
+        (instance :: any)[propName] = decodeContent(uri)
+    end
+end
 local decodeColorSequence = Decode.decodeColorSequence
 local decodeNumberSequence = Decode.decodeNumberSequence
 local decodeFont = Decode.decodeFont
@@ -135,6 +147,8 @@ function PatchExecutor:ApplyPropertyValue(instance: Instance, propName: string, 
                             instance[propName] = str
                         end
                     end
+                elseif string.match(str, "^rbx[%w]*://") or string.match(str, "^https?://") then
+                    writeAsset(instance, propName, str)
                 else
                     instance[propName] = str
                 end
@@ -143,7 +157,7 @@ function PatchExecutor:ApplyPropertyValue(instance: Instance, propName: string, 
             elseif propValue.BrickColor then
                 instance[propName] = BrickColor.new(propValue.BrickColor)
             elseif propValue.Content ~= nil then
-                instance[propName] = decodeContent(propValue.Content)
+                writeAsset(instance, propName, propValue.Content)
             elseif propValue.ColorSequence then
                 instance[propName] = decodeColorSequence(propValue.ColorSequence)
             elseif propValue.NumberSequence then
