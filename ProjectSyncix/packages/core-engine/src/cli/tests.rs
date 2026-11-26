@@ -29,6 +29,19 @@ fn find_node_by_name_and_short_uuid() {
     assert!(find_node(&node_list, "missing").is_none());
 }
 
+#[test]
+fn verify_names_what_studio_and_the_model_disagree_on() {
+    let row = |id: &str, name: &str| TreeRow { id: id.into(), item_name: name.into(), class_str: "Part".into(), parent_ref: None };
+    let (a, b) = (row("a", "Kept"), row("b", "Ghost"));
+    let model: std::collections::HashMap<String, &TreeRow> = [("a".to_string(), &a), ("b".to_string(), &b)].into();
+    let same: std::collections::HashSet<String> = ["a".to_string(), "b".to_string()].into();
+    assert!(census_report(&same, &model).is_none());
+    let studio: std::collections::HashSet<String> = ["a".to_string(), "c".to_string(), "d".to_string()].into();
+    let report = census_report(&studio, &model).unwrap();
+    assert!(report.contains("2 object(s) in Studio are missing"));
+    assert!(report.contains("1 object(s) in the model are gone from Studio: Ghost"));
+}
+
 mod header_tests {
     use super::super::*;
 

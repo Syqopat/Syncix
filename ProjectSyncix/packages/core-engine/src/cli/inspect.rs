@@ -389,14 +389,86 @@ pub(crate) fn verify_input() -> i32 {
     };
     let ok = v.get("ok").and_then(|x| x.as_bool()).unwrap_or(false);
     println!("  total instances : {}", v.get("totalObjects").and_then(|x| x.as_u64()).unwrap_or(0));
-    if ok {
-        print_ok("  model is consistent");
-        0
-    } else {
+    if !ok {
         report_error("  model is inconsistent:");
         eprintln!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
-        1
+        return 1;
     }
+    print_ok("  model is consistent");
+    // The model can be whole and still not be Studio: an object Studio has that never
+    // reached the core passed this check. Studio is asked for what it holds.
+    if !studio_is_connected(port) {
+        print_dim("  Studio is not connected, so the model was not compared with it.");
+        return 0;
+    }
+    match compare_with_studio(port) {
+        Ok(None) => {
+            print_ok("  the model matches Studio");
+            0
+        }
+        Ok(Some(report)) => {
+            report_error(&report);
+            print_hint("syncix pull makes the core read Studio again.");
+            1
+        }
+        Err(e) => {
+            print_dim(&format!("  Could not compare with Studio: {}", e));
+            0
+        }
+    }
+}
+
+/// None when every object Studio observes is in the model and the other way round.
+fn compare_with_studio(port: u16) -> Result<Option<String>, String> {
+    let body = serde_json::json!({ "plugin": "syncix.census", "input": {}, "timeout_seconds": 30 }).to_string();
+    let reply = http_call_waiting(port, "POST", "/plugin/call", Some(&body), true, std::time::Duration::from_secs(35))
+        .map_err(|e| e.to_string())?;
+    if reply.status_info != 200 {
+        return Err(if reply.status_info == 404 {
+            "the Syncix plugin in Studio is older than the CLI".to_string()
+        } else {
+            format!("the core answered {}", reply.status_info)
+        });
+    }
+    let parsed: serde_json::Value = serde_json::from_str(&reply.body).map_err(|e| e.to_string())?;
+    let studio: std::collections::HashSet<String> = parsed["result"]["ids"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str().map(|s| s.to_ascii_lowercase()))
+        .collect();
+    let rows = fetch_tree(port).ok_or("could not read the model")?;
+    let model: std::collections::HashMap<String, &TreeRow> = rows
+        .iter()
+        .filter(|r| r.class_str != "DataModel")
+        .map(|r| (r.id.to_ascii_lowercase(), r))
+        .collect();
+    Ok(census_report(&studio, &model))
+}
+
+pub(crate) fn census_report(
+    studio: &std::collections::HashSet<String>,
+    model: &std::collections::HashMap<String, &TreeRow>,
+) -> Option<String> {
+    let missing = studio.iter().filter(|id| !model.contains_key(*id)).count();
+    let mut extra: Vec<&str> = model
+        .iter()
+        .filter(|(id, _)| !studio.contains(*id))
+        .map(|(_, r)| r.item_name.as_str())
+        .collect();
+    if missing == 0 && extra.is_empty() {
+        return None;
+    }
+    extra.sort_unstable();
+    let mut lines = vec!["  the model does not match Studio:".to_string()];
+    if missing > 0 {
+        lines.push(format!("    {} object(s) in Studio are missing from the model and the disk", missing));
+    }
+    if !extra.is_empty() {
+        let shown: Vec<&str> = extra.iter().take(8).copied().collect();
+        lines.push(format!("    {} object(s) in the model are gone from Studio: {}", extra.len(), shown.join(", ")));
+    }
+    Some(lines.join("\n"))
 }
 
 pub(crate) fn show_tags(port: u16, dest: &str) -> i32 {

@@ -25,6 +25,7 @@ function CommandDispatcher:OnStart(container)
     self.patchExecutor = container:Get("PatchExecutor")
     self.patchBuilder = container:Get("PatchBuilder")
     self.connectionManager = container:Get("ConnectionManager")
+    self.observer = container:Get("GenericObserver")
 end
 
 function CommandDispatcher:IsLocked(): boolean
@@ -165,6 +166,9 @@ function CommandDispatcher:_AnswerPluginCall(data: any)
                     end)
                 end,
                 [StudioTools.PLAY] = StudioTools.Play,
+                [StudioTools.CENSUS] = function()
+                    return { ids = self.observer:Census() }
+                end,
             })
         end
         self.connectionManager:Send({ version = "v1", event_type = "PLUGIN_RESULT", data = answer })

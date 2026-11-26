@@ -14,6 +14,7 @@ StudioTools.RUN = "syncix.run"
 StudioTools.OUTPUT = "syncix.output"
 StudioTools.SELECTION = "syncix.selection"
 StudioTools.PLAY = "syncix.play"
+StudioTools.CENSUS = "syncix.census"
 
 -- The key a playtest started by `syncix play` carries in its test arguments.
 StudioTools.PLAY_KEY = "syncix_play"
