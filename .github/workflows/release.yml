@@ -26,7 +26,7 @@ defaults:
 
 jobs:
   linux-core:
-    name: Build the Linux core
+    name: Build the Linux core and the plugin
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +41,18 @@ jobs:
         with:
           name: syncix-core-linux-x64
           path: ProjectSyncix/packages/core-engine/target/release/syncix-core
+
+      # The plugin is built here because the Rokit installer needs unzip, which the
+      # Windows runner does not have.
+      - uses: CompeyDev/setup-rokit@v0.1.2
+        with:
+          path: ProjectSyncix
+      - name: Build the Studio plugin
+        run: rojo build packages/studio-plugin/default.project.json -o packages/vscode-extension/resources/SyncixPlugin.rbxm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: syncix-plugin
+          path: ProjectSyncix/packages/vscode-extension/resources/SyncixPlugin.rbxm
 
   release:
     name: Build and publish the assets
@@ -71,12 +83,6 @@ jobs:
           cache: npm
           cache-dependency-path: ProjectSyncix/packages/vscode-extension/package-lock.json
 
-      - uses: CompeyDev/setup-rokit@v0.1.2
-        with:
-          path: ProjectSyncix
-      - name: Build the Studio plugin
-        run: rojo build packages/studio-plugin/default.project.json -o packages/vscode-extension/resources/SyncixPlugin.rbxm
-
       # The asset is named after the version, without the tag's leading v: the tag
       # v0.1.7 produced syncix-v0.1.7.vsix beside the syncix-0.1.7.vsix already on the
       # page, which is one package under two names.
@@ -89,6 +95,10 @@ jobs:
         with:
           name: syncix-core-linux-x64
           path: ProjectSyncix/packages/vscode-extension/resources/bin/linux-x64
+      - uses: actions/download-artifact@v4
+        with:
+          name: syncix-plugin
+          path: ProjectSyncix/packages/vscode-extension/resources
 
       - name: Package the extension
         shell: bash
