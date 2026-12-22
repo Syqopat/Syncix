@@ -137,7 +137,7 @@ fn upload_to(base: &str, path: &Path, kind: AssetKind, name: &str, creator: Crea
         let file = std::path::absolute(path).map_err(|e| e.to_string())?;
         let form = [
             format!("request=<{};type=application/json", request.display()),
-            format!("fileContent=@\"{}\";type={}", file.display().to_string().replace('"', "\\\""), content_type),
+            format!("fileContent=@\"{}\";type={}", curl_quoted(&file.display().to_string()), content_type),
         ];
         let reply = curl(key, &["-X", "POST", &format!("{}/assets/v1/assets", base), "-F", &form[0], "-F", &form[1]])?;
         let mut operation = reply;
@@ -156,6 +156,12 @@ fn upload_to(base: &str, path: &Path, kind: AssetKind, name: &str, creator: Crea
     })();
     let _ = std::fs::remove_dir_all(&work);
     outcome
+}
+
+/// Text inside the quotes of a curl form field, where a backslash escapes: a Windows path
+/// is full of them.
+fn curl_quoted(text: &str) -> String {
+    text.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
 fn operation_id(operation: &serde_json::Value) -> Option<String> {
@@ -222,6 +228,12 @@ mod tests {
         assert_eq!(content_type("mp3"), Some("audio/mpeg"));
         assert_eq!(content_type("glb"), Some("model/gltf-binary"));
         assert_eq!(AssetKind::of_extension("lua"), None);
+    }
+
+    #[test]
+    fn a_windows_path_survives_curls_quoting() {
+        assert_eq!(curl_quoted(r"C:\a\b.png"), r"C:\\a\\b.png");
+        assert_eq!(curl_quoted(r#"a"b"#), r#"a\"b"#);
     }
 
     #[test]
